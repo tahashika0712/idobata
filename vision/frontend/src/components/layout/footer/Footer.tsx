@@ -1,12 +1,9 @@
-import FooterDd2030 from "./FooterDd2030";
 import FooterGeneral from "./FooterGeneral";
-import FooterIdobata from "./FooterIdobata";
 
 const Footer = () => {
   return (
     <footer className="flex flex-col items-center w-full bg-white rounded-t-[32px] relative z-20">
-      <FooterIdobata />
-      <FooterDd2030 />
+      {/* 本フォークは非公式運用のため、開発元プロジェクトの紹介・ロゴ・リンク（FooterIdobata / FooterDd2030）は表示しない */}
       <FooterGeneral />
     </footer>
   );

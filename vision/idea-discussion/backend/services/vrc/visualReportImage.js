@@ -69,7 +69,7 @@ export function getRotatingImage({ entries, rendererUrl, now = Date.now(), empty
   let ttl;
   if (entries.length === 0) {
     key = `placeholder:${emptyMessage}`;
-    payload = { html: buildPlaceholderHtml(emptyMessage), title: "いどばた ビジュアルレポート", page: "" };
+    payload = { html: buildPlaceholderHtml(emptyMessage), title: "ビジュアルレポート", page: "" };
     ttl = PLACEHOLDER_CACHE_TTL_MS;
   } else {
     const i = pickRotation(entries.length, now);

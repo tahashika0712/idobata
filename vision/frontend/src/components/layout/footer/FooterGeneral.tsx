@@ -14,7 +14,16 @@ const FooterGeneral = () => {
             className="text-zinc-500 text-xs leading-6 tracking-[0.025em]"
             style={{ fontFamily: "BIZ UDPGothic" }}
           >
-            © 2025 デジタル民主主義2030 | コンテンツ内容は作成者に帰属します
+            非公式サイトです｜本サイトはOSS「idobata」（© デジタル民主主義2030,{" "}
+            <a
+              href="https://www.gnu.org/licenses/gpl-3.0.html"
+              className="underline"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GPL-3.0
+            </a>
+            ）を改変して運用しており、開発元とは関係ありません
           </div>
 
           {/* 右側: リンクエリア */}
@@ -61,9 +70,11 @@ const FooterGeneral = () => {
             className="text-center text-zinc-500 text-xs leading-6 tracking-[0.025em]"
             style={{ fontFamily: "BIZ UDPGothic" }}
           >
-            © 2025 デジタル民主主義2030
+            非公式サイトです
             <br />
-            コンテンツ内容は作成者に帰属します
+            OSS「idobata」（© デジタル民主主義2030, GPL-3.0）を改変して運用
+            <br />
+            開発元とは関係ありません
           </div>
         </div>
       )}
