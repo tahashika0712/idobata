@@ -11,6 +11,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useSiteConfig } from "../../contexts/SiteConfigContext";
 import { Button } from "../ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTrigger } from "../ui/sheet";
+import VrcBadge from "../vrc/VrcBadge";
 // ヘッダーの高さ定数
 export const HEADER_HEIGHT = 80; // px
 
@@ -74,6 +75,7 @@ const Header: React.FC = () => {
               </span>
             </div>
           </div>
+          <VrcBadge />
         </div>
 
         {/* PCナビゲーション */}

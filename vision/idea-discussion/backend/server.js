@@ -79,6 +79,7 @@ import themeQuestionRoutes from "./routes/themeQuestionRoutes.js";
 import themeSolutionRoutes from "./routes/themeSolutionRoutes.js";
 import topPageRoutes from "./routes/topPageRoutes.js"; // Import top page routes
 import userRoutes from "./routes/userRoutes.js"; // Import user routes
+import vrcRoutes from "./routes/vrcRoutes.js"; // VRChat world-state
 
 // Theme management routes
 app.use("/api/themes", themeRoutes);
@@ -103,6 +104,7 @@ app.use("/api/site-config", siteConfigRoutes);
 app.use("/api/top-page-data", topPageRoutes); // Add top page routes
 app.use("/api/users", userRoutes);
 app.use("/api/likes", likeRoutes);
+app.use("/api/vrc", vrcRoutes);
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 // --- Serve static files in production ---

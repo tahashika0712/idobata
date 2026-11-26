@@ -21,6 +21,7 @@ export interface ThemeDetailResponse {
   issues: Problem[];
   solutions: Solution[];
 }
+import { vrcNameManager } from "../../utils/vrcNameManager";
 import { ApiError, ApiErrorType } from "./apiError";
 import { HttpClient, type HttpResult } from "./httpClient";
 
@@ -46,7 +47,8 @@ export class ApiClient {
   private retryOptions: RetryOptions;
 
   constructor() {
-    const baseUrl = `${import.meta.env.VITE_API_BASE_URL}/api`;
+    // VITE_API_BASE_URL が空なら同一オリジン（Vite プロキシ経由）を使う
+    const baseUrl = `${import.meta.env.VITE_API_BASE_URL ?? ""}/api`;
     this.httpClient = new HttpClient({
       baseUrl,
       timeout: 30000,
@@ -233,6 +235,7 @@ export class ApiClient {
         userId,
         message,
         threadId,
+        vrcDisplayName: vrcNameManager.getVrcName() ?? undefined,
       })
     );
   }
@@ -257,6 +260,7 @@ export class ApiClient {
         threadId,
         questionId, // Pass questionId as part of the request body
         context: "question", // Add context to indicate this is a question-specific message
+        vrcDisplayName: vrcNameManager.getVrcName() ?? undefined,
       })
     );
   }

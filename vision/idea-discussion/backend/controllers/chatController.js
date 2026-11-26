@@ -5,6 +5,8 @@ import QuestionLink from "../models/QuestionLink.js"; // Import QuestionLink mod
 import SharpQuestion from "../models/SharpQuestion.js"; // Import SharpQuestion model
 import Theme from "../models/Theme.js"; // Import Theme model for custom prompts
 import { callLLM } from "../services/llmService.js"; // Import the LLM service
+import { normalizeVrcDisplayName } from "../services/vrc/vrcConfig.js";
+import { updateVrcStance } from "../services/vrc/vrcStanceService.js";
 import { processExtraction } from "../workers/extractionWorker.js"; // Import the extraction worker function
 
 // Controller function for handling new chat messages by theme
@@ -17,6 +19,7 @@ const handleNewMessageByTheme = async (req, res) => {
 
   try {
     let { userId, message, threadId, questionId, context } = req.body;
+    const vrcDisplayName = normalizeVrcDisplayName(req.body.vrcDisplayName);
 
     // Validate input
     if (!message) {
@@ -430,6 +433,28 @@ const handleNewMessageByTheme = async (req, res) => {
           err
         );
       });
+
+      // VRChat 連携: 参加者の立ち位置（2軸スコア・要約）を更新
+      if (vrcDisplayName) {
+        Theme.findById(themeId)
+          .select("title")
+          .lean()
+          .then((theme) =>
+            updateVrcStance({
+              themeId,
+              themeTitle: theme?.title,
+              userId,
+              vrcDisplayName,
+              messages: chatThread.messages,
+            })
+          )
+          .catch((err) => {
+            console.error(
+              `[VRC Stance] Error for thread ${chatThread._id} in theme ${themeId}:`,
+              err
+            );
+          });
+      }
     }, 0);
     // --- End Trigger ---
 
