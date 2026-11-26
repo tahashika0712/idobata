@@ -56,7 +56,7 @@ const Header: React.FC = () => {
           >
             {loading
               ? "..."
-              : siteConfig?.title || "XX党みんなの政策フォーラム"}
+              : siteConfig?.title || "VR熟議ラボ（非公式・実験版）"}
           </Link>
           <div className="flex items-center gap-1">
             <span className="text-[8px] font-bold text-[#94B9F9] leading-[2em] tracking-[0.0375em]">

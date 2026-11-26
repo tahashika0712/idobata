@@ -13,11 +13,28 @@ export const SYNTH_NAME = process.env.VRC_SYNTH_NAME || "ホモノイア";
 // 進捗率はレポート生成 LLM の応答待ち時間から推定する（LLM 側は進捗を返さないため）
 const DEFAULT_EXPECTED_MS = 75_000;
 const MAX_GENERATING_PROGRESS = 95;
-const PROGRESS_MILESTONES = [
-  { seq: 3, at: 50, text: "レポート生成、50%を超過。" },
-  { seq: 4, at: 90, text: "最終整合を実行中。" },
-];
+
+// seq の割り当て（ワールドは前回より大きい seq だけを話すので、時系列順に並ぶようにする）
+//   1-2: 開始 / 3-6: 進捗の節目 / 7-8: 想定超過 / 9: 完了・失敗 / 10-: 結果概要
+export const DONE_SEQ = 9;
 export const RESULT_SEQ_BASE = 10;
+
+// 生成にかかりそうな時間に応じて、話す節目の数を変える（短ければ省略、長ければ細かく）
+const MILESTONE_PLANS = [
+  { maxExpectedMs: 20_000, points: [] },
+  { maxExpectedMs: 60_000, points: [50] },
+  { maxExpectedMs: Infinity, points: [25, 50, 75, 90] },
+];
+const MILESTONE_TEXTS = {
+  25: ["レポート生成、25%に到達。", "統合処理、初期段階を通過。", "進捗、25%。論点の抽出を継続中。"],
+  50: ["レポート生成、50%を超過。", "統合処理、半分を通過。", "進捗、50%。意見の対応関係を整理中。"],
+  75: ["レポート生成、75%に到達。", "統合処理、終盤に移行。", "進捗、75%。結論の構成を開始。"],
+  90: ["最終整合を実行中。", "レポート生成、90%を超過。最終確認中。", "進捗、90%。出力を整えています。"],
+};
+const OVERTIME = [
+  { seq: 7, ratio: 1.3, text: "想定時間を超過。処理を継続します。" },
+  { seq: 8, ratio: 2.0, text: "統合に時間を要しています。完了まで待機してください。" },
+];
 
 // themeId -> event（プロセス内メモリ。再起動で消えてよい一時的な演出データ）
 const events = new Map();
@@ -57,6 +74,7 @@ export function startSynthesis({
     finishedAt: null,
     expectedMs: expectedDurationMs(),
     maxProgress: 0,
+    overtimeReached: 0,
     resultLines: [],
   };
   events.set(event.themeId, event);
@@ -101,6 +119,17 @@ export function sanitizeLines(lines) {
     .slice(0, VRC_LIMITS.maxSynthesisLines);
 }
 
+/** イベント ID から決まる安定した選択（同じイベント中は言い回しが変わらない） */
+function pick(list, key) {
+  let h = 0;
+  for (const ch of String(key)) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return list[h % list.length];
+}
+
+export function milestonePlan(expectedMs) {
+  return MILESTONE_PLANS.find((p) => expectedMs <= p.maxExpectedMs).points;
+}
+
 export function estimateProgress(event, now = Date.now()) {
   if (event.status !== "generating") return event.status === "done" ? 100 : event.maxProgress;
   const ratio = (now - event.startedAt) / Math.max(1, event.expectedMs);
@@ -115,6 +144,12 @@ export function buildSynthesisView(event, now = Date.now()) {
   if (!event) return null;
   const progress = estimateProgress(event, now);
   if (progress > event.maxProgress) event.maxProgress = progress;
+  if (event.status === "generating") {
+    const ratio = (now - event.startedAt) / Math.max(1, event.expectedMs);
+    for (const o of OVERTIME) {
+      if (ratio >= o.ratio && (event.overtimeReached || 0) < o.seq) event.overtimeReached = o.seq;
+    }
+  }
 
   const lines = [];
   lines.push({
@@ -126,14 +161,17 @@ export function buildSynthesisView(event, now = Date.now()) {
     seq: 2,
     text: `参照データ、課題${event.problemCount}件、解決案${event.solutionCount}件${people}。`,
   });
-  for (const m of PROGRESS_MILESTONES) {
-    if (event.maxProgress >= m.at && event.status !== "failed") lines.push({ seq: m.seq, text: m.text });
+  milestonePlan(event.expectedMs).forEach((at, i) => {
+    if (event.maxProgress >= at) lines.push({ seq: 3 + i, text: pick(MILESTONE_TEXTS[at], event.id) });
+  });
+  for (const o of OVERTIME) {
+    if ((event.overtimeReached || 0) >= o.seq) lines.push({ seq: o.seq, text: o.text });
   }
   if (event.status === "done") {
-    lines.push({ seq: 5, text: "レポート生成、完了。結果の概要を伝達します。" });
+    lines.push({ seq: DONE_SEQ, text: "レポート生成、完了。結果の概要を伝達します。" });
     event.resultLines.forEach((text, i) => lines.push({ seq: RESULT_SEQ_BASE + i, text }));
   } else if (event.status === "failed") {
-    lines.push({ seq: 5, text: "統合処理を完了できませんでした。主催者の再実行を待機します。" });
+    lines.push({ seq: DONE_SEQ, text: "統合処理を完了できませんでした。主催者の再実行を待機します。" });
   }
 
   return {

@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fallbackStatement } from "./synthesisStatement.js";
 import {
+  DONE_SEQ,
   RESULT_SEQ_BASE,
+  milestonePlan,
   buildMockSynthesis,
   buildSynthesisView,
   completeSynthesis,
@@ -29,18 +31,34 @@ function start(now = 0) {
 describe("synthesis events", () => {
   beforeEach(() => resetSynthesisState());
 
-  it("announces start immediately and the 50% milestone later", () => {
-    const e = start(0);
+  it("announces start immediately and milestones as progress passes them", () => {
+    const e = start(0); // 既定の想定 75 秒 → 25/50/75/90 の4段階
     const v0 = buildSynthesisView(e, 1000);
     expect(v0.status).toBe("generating");
     expect(v0.lines.map((l) => l.seq)).toEqual([1, 2]);
     expect(v0.lines[0].text).toContain("匿名性と責任");
     expect(v0.lines[1].text).toContain("参加者4名");
 
-    const v1 = buildSynthesisView(e, 40_000); // 期待 75 秒の 53%
+    const v1 = buildSynthesisView(e, 40_000); // 53%
     expect(v1.progress).toBeGreaterThanOrEqual(50);
-    expect(v1.lines.map((l) => l.seq)).toEqual([1, 2, 3]);
-    expect(v1.lines[2].text).toBe("レポート生成、50%を超過。");
+    expect(v1.lines.map((l) => l.seq)).toEqual([1, 2, 3, 4]);
+    expect(v1.lines[3].text).toMatch(/50%|半分/);
+  });
+
+  it("chooses fewer milestones for short runs", () => {
+    expect(milestonePlan(15_000)).toEqual([]);
+    expect(milestonePlan(40_000)).toEqual([50]);
+    expect(milestonePlan(90_000)).toEqual([25, 50, 75, 90]);
+  });
+
+  it("adds overtime notices when generation runs long, before the done line", () => {
+    const e = start(0);
+    const v = buildSynthesisView(e, 75_000 * 2.1);
+    expect(v.lines.map((l) => l.seq)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    completeSynthesis(THEME, e.id, ["結果。"], 75_000 * 2.2);
+    const done = buildSynthesisView(e, 75_000 * 2.3);
+    const seqs = done.lines.map((l) => l.seq);
+    expect(seqs.indexOf(DONE_SEQ)).toBeGreaterThan(seqs.indexOf(8));
   });
 
   it("caps progress below 100 while generating", () => {

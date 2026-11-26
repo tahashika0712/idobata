@@ -34,13 +34,17 @@ services:
     # Use the CMD defined in the Dockerfile's development stage
     command: npm run dev
 
-  # --- VRChat: ビジュアルレポート HTML → PNG 変換（内部専用、ポート非公開） ---
+  # --- VRChat: ビジュアルレポート HTML → PNG 変換 ---
+  # コンテナ内の backend からは http://vrc-renderer:3100 で使う。
+  # ホストで直接動かす backend（scripts/start-organizer.ps1）向けに、このPCからだけ届く 127.0.0.1:3100 にも公開する。
   vrc-renderer:
     container_name: vrc-renderer
     build:
       context: ./vision/vrc-renderer
     init: true
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:3100:3100"
 
   # --- policy-edit ---
   policy-frontend:

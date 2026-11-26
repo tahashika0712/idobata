@@ -6,7 +6,7 @@ export const getSiteConfig = async (req, res) => {
 
     if (!siteConfig) {
       siteConfig = await SiteConfig.create({
-        title: "XX党 みんなの政策フォーラム",
+        title: "VR熟議ラボ（非公式・実験版）",
         aboutMessage:
           "# このサイトについて\n\nこちらは政策フォーラムのサイトです。",
       });
