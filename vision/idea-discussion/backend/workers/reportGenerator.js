@@ -16,7 +16,7 @@ async function generateReportExample(questionId) {
       console.error(
         `[ReportGenerator] SharpQuestion not found for id: ${questionId}`
       );
-      return;
+      return null;
     }
     console.log(`[ReportGenerator] Found question: "${question.questionText}"`);
 
@@ -145,11 +145,13 @@ Please provide the output as a JSON object with "introduction" and "issues" keys
     console.log(
       `[ReportGenerator] Successfully saved report example with ID: ${reportExample._id}`
     );
+    return reportExample;
   } catch (error) {
     console.error(
       `[ReportGenerator] Error generating report example for questionId ${questionId}:`,
       error
     );
+    return null;
   }
 }
 

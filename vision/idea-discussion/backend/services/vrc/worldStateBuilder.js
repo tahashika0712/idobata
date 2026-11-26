@@ -1,3 +1,4 @@
+import { buildMockSynthesis } from "./synthesisService.js";
 import { VRC_LIMITS, clamp, getAxisLabels, truncate } from "./vrcConfig.js";
 
 /**
@@ -105,6 +106,7 @@ export function buildWorldState({
   supportCounts = new Map(),
   participantStates = [],
   reportsByQuestionId = new Map(),
+  synthesis = null,
   totalMessages = 0,
   participantCount,
   now = new Date(),
@@ -142,6 +144,7 @@ export function buildWorldState({
     keyIssues,
     participants,
     reports,
+    synthesis,
   });
 }
 
@@ -154,6 +157,7 @@ export function emptyWorldState(now = new Date()) {
     keyIssues: [],
     participants: [],
     reports: [],
+    synthesis: null,
   };
 }
 
@@ -237,6 +241,7 @@ export function buildMockWorldState({ now = new Date(), count = 8 } = {}) {
     ],
     participants,
     reports: MOCK_REPORTS,
+    synthesis: buildMockSynthesis(now.getTime()),
   });
 }
 

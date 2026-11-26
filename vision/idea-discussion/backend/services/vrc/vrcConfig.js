@@ -16,6 +16,9 @@ export const VRC_LIMITS = Object.freeze({
   maxReportItems: 4,
   maxReportItemTitle: 30,
   maxReportItemDesc: 90,
+  // 統合 AI の発話（1文あたりの文字数と文数）
+  maxSynthesisLine: 80,
+  maxSynthesisLines: 7,
   maxBytes: 16 * 1024,
 });
 

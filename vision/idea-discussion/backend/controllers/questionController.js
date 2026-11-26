@@ -11,7 +11,7 @@ import { getVisualReport as getQuestionVisualReport } from "../services/question
 import { generateDebateAnalysisTask } from "../workers/debateAnalysisGenerator.js";
 import { generateDigestDraft } from "../workers/digestGenerator.js";
 import { generatePolicyDraft } from "../workers/policyGenerator.js";
-import { generateReportExample } from "../workers/reportGenerator.js";
+import { generateReportWithSynthesis } from "../services/vrc/synthesisStatement.js";
 import { generateVisualReport } from "../workers/visualReportGenerator.js";
 
 // GET /api/themes/:themeId/questions/:questionId/details - 特定の質問の詳細を取得
@@ -307,7 +307,8 @@ export const triggerReportGeneration = async (req, res) => {
     // Trigger the generation asynchronously (using setTimeout for simplicity)
     // In production, use a proper job queue (BullMQ, Agenda, etc.)
     setTimeout(() => {
-      generateReportExample(questionId).catch((err) => {
+      // VRChat ワールドの統合 AI が「生成開始→進捗→結果概要」を話せるよう、発話イベントも進める
+      generateReportWithSynthesis(question).catch((err) => {
         console.error(
           `[API Trigger] Error during background report generation for ${questionId}:`,
           err

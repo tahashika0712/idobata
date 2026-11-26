@@ -6,6 +6,10 @@ import ReportExample from "../models/ReportExample.js";
 import SharpQuestion from "../models/SharpQuestion.js";
 import Theme from "../models/Theme.js";
 import VrcParticipantState from "../models/VrcParticipantState.js";
+import {
+  buildSynthesisView,
+  getSynthesisEvent,
+} from "../services/vrc/synthesisService.js";
 import { VRC_CACHE_TTL_MS, VRC_LIMITS } from "../services/vrc/vrcConfig.js";
 import {
   buildMockWorldState,
@@ -94,6 +98,7 @@ async function computeWorldState(themeIdParam) {
     supportCounts,
     participantStates: states,
     reportsByQuestionId,
+    synthesis: buildSynthesisView(getSynthesisEvent(themeId)),
     participantCount: dedupeByDisplayName(states).length,
     totalMessages: messageAgg[0]?.total ?? 0,
   });

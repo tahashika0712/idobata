@@ -44,6 +44,7 @@ describe("buildWorldState", () => {
       "keyIssues",
       "participants",
       "reports",
+      "synthesis",
     ]);
     expect(ws.updatedAt).toBe("2026-11-26T17:30:00.000Z");
     expect(ws.keyIssues).toHaveLength(5);
