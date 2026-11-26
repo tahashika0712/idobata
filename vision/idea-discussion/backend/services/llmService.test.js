@@ -55,6 +55,7 @@ describe("llmService", () => {
       expect(mockCreate).toHaveBeenCalledTimes(1);
       expect(mockCreate).toHaveBeenCalledWith({
         model: "google/gemini-2.5-flash", // Default model
+        max_tokens: 8192,
         messages: messages,
       });
       expect(response).toBe("Test response");
@@ -72,6 +73,7 @@ describe("llmService", () => {
       expect(mockCreate).toHaveBeenCalledTimes(1);
       expect(mockCreate).toHaveBeenCalledWith({
         model: "google/gemini-2.5-flash",
+        max_tokens: 8192,
         messages: [
           {
             role: "user",
@@ -170,6 +172,7 @@ describe("llmService", () => {
       expect(mockCreate).toHaveBeenCalledTimes(1);
       expect(mockCreate).toHaveBeenCalledWith({
         model: "google/gemini-2.5-flash", // Default model for testLLM
+        max_tokens: 8192,
         messages: [{ role: "user", content: "Hello!" }],
       });
       expect(result).toBe(mockResponseContent);

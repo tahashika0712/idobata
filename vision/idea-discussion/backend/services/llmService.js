@@ -17,6 +17,14 @@ const PRO_LLM_MODEL = process.env.LLM_PRO_MODEL || "google/gemini-2.5-pro";
 const VISUAL_LLM_MODEL =
   process.env.LLM_VISUAL_MODEL || "anthropic/claude-sonnet-4";
 
+// Without max_tokens, OpenRouter reserves credits for the model's full output
+// limit (65535 for Gemini 2.5), which fails with 402 on low-balance keys.
+const parsedMaxTokens = Number.parseInt(process.env.LLM_MAX_TOKENS ?? "", 10);
+const LLM_MAX_TOKENS =
+  Number.isFinite(parsedMaxTokens) && parsedMaxTokens > 0
+    ? parsedMaxTokens
+    : 8192;
+
 /**
  * Call an LLM model via OpenRouter API
  * @param {Array} messages - Array of message objects with role and content properties
@@ -32,6 +40,7 @@ async function callLLM(
   const options = {
     model: model,
     messages: messages,
+    max_tokens: LLM_MAX_TOKENS,
   };
   if (jsonOutput) {
     options.response_format = { type: "json_object" };
