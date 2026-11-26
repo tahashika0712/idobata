@@ -9,6 +9,13 @@ export const VRC_LIMITS = Object.freeze({
   maxIssueSummary: 80,
   maxThemeTitle: 60,
   maxDisplayName: 64,
+  // ホワイトボード用レポート（いどばたの「意見まとめレポート」= ReportExample）
+  maxReports: 3,
+  maxReportQuestion: 60,
+  maxReportIntro: 160,
+  maxReportItems: 4,
+  maxReportItemTitle: 30,
+  maxReportItemDesc: 90,
   maxBytes: 16 * 1024,
 });
 

@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import ChatThread from "../models/ChatThread.js";
 import QuestionLink from "../models/QuestionLink.js";
+import ReportExample from "../models/ReportExample.js";
 import SharpQuestion from "../models/SharpQuestion.js";
 import Theme from "../models/Theme.js";
 import VrcParticipantState from "../models/VrcParticipantState.js";
@@ -55,12 +56,31 @@ async function computeWorldState(themeIdParam) {
   ]);
 
   const supportCounts = new Map();
+  const reportsByQuestionId = new Map();
   if (questions.length > 0) {
-    const linkAgg = await QuestionLink.aggregate([
-      { $match: { questionId: { $in: questions.map((q) => q._id) } } },
-      { $group: { _id: "$questionId", count: { $sum: 1 } } },
+    const questionIds = questions.map((q) => q._id);
+    const [linkAgg, latestReports] = await Promise.all([
+      QuestionLink.aggregate([
+        { $match: { questionId: { $in: questionIds } } },
+        { $group: { _id: "$questionId", count: { $sum: 1 } } },
+      ]),
+      // 問いごとに最新バージョンの意見まとめレポートだけを取る
+      ReportExample.aggregate([
+        { $match: { questionId: { $in: questionIds } } },
+        { $sort: { version: -1, createdAt: -1 } },
+        {
+          $group: {
+            _id: "$questionId",
+            introduction: { $first: "$introduction" },
+            issues: { $first: "$issues" },
+          },
+        },
+      ]),
     ]);
     for (const row of linkAgg) supportCounts.set(String(row._id), row.count);
+    for (const row of latestReports) {
+      reportsByQuestionId.set(String(row._id), row);
+    }
   }
 
   return buildWorldState({
@@ -68,6 +88,7 @@ async function computeWorldState(themeIdParam) {
     questions,
     supportCounts,
     participantStates: states,
+    reportsByQuestionId,
     participantCount: dedupeByDisplayName(states).length,
     totalMessages: messageAgg[0]?.total ?? 0,
   });

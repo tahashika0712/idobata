@@ -43,6 +43,7 @@ describe("buildWorldState", () => {
       "stats",
       "keyIssues",
       "participants",
+      "reports",
     ]);
     expect(ws.updatedAt).toBe("2026-11-26T17:30:00.000Z");
     expect(ws.keyIssues).toHaveLength(5);
@@ -89,9 +90,73 @@ describe("buildWorldState", () => {
   });
 });
 
+describe("reports (whiteboard)", () => {
+  const questions = Array.from({ length: 5 }, (_, i) => ({
+    _id: `q${i}`,
+    questionText: `問い${i}の本文`,
+    tagLine: `見出し${i}`,
+  }));
+  const supportCounts = new Map(questions.map((q, i) => [q._id, i]));
+  const report = (n) => ({
+    introduction: longJa(300),
+    issues: Array.from({ length: n }, (_, i) => ({
+      title: `${longJa(50)}${i}`,
+      description: longJa(200),
+    })),
+  });
+
+  it("orders by support count, caps count and truncates text", () => {
+    const reportsByQuestionId = new Map(
+      questions.map((q) => [q._id, report(6)])
+    );
+    const ws = buildWorldState({
+      theme: { title: "t" },
+      questions,
+      supportCounts,
+      reportsByQuestionId,
+    });
+    expect(ws.reports.map((r) => r.questionId)).toEqual(["q4", "q3", "q2"]);
+    const r = ws.reports[0];
+    expect(r.question).toBe("見出し4");
+    expect(Array.from(r.introduction)).toHaveLength(160);
+    expect(r.items).toHaveLength(4);
+    expect(Array.from(r.items[0].title)).toHaveLength(30);
+    expect(Array.from(r.items[0].description)).toHaveLength(90);
+  });
+
+  it("is empty when no question has a report", () => {
+    const ws = buildWorldState({ theme: { title: "t" }, questions });
+    expect(ws.reports).toEqual([]);
+  });
+
+  it("drops reports before participants when over 16KB", () => {
+    const reportsByQuestionId = new Map(
+      questions.map((q) => [q._id, report(4)])
+    );
+    const states = Array.from({ length: 32 }, (_, i) => ({
+      vrcDisplayName: `${longJa(40)}${i}`,
+      stanceLabel: longJa(15),
+      shortSummary: longJa(60),
+      posX: 0,
+      posZ: 0,
+    }));
+    const ws = buildWorldState({
+      theme: { title: "t" },
+      questions,
+      supportCounts,
+      reportsByQuestionId,
+      participantStates: states,
+    });
+    expect(byteSize(ws)).toBeLessThanOrEqual(16 * 1024);
+    expect(ws.participants).toHaveLength(32);
+    expect(ws.reports.length).toBeLessThan(3);
+  });
+});
+
 describe("mock world state", () => {
   it("respects count and size limits", () => {
     expect(buildMockWorldState().participants).toHaveLength(8);
+    expect(buildMockWorldState().reports.length).toBeGreaterThan(0);
     const big = buildMockWorldState({ count: 100 });
     expect(big.participants).toHaveLength(32);
     expect(byteSize(big)).toBeLessThanOrEqual(16 * 1024);

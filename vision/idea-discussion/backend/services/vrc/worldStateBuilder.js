@@ -16,6 +16,28 @@ export function toKeyIssue(question, supportCount) {
   };
 }
 
+/**
+ * いどばたの意見まとめレポート（ReportExample）をホワイトボード表示用に縮める。
+ * question は対応する SharpQuestion（tagLine があれば見出しに使う）。
+ */
+export function toReport(report, question) {
+  const items = (report?.issues || [])
+    .slice(0, VRC_LIMITS.maxReportItems)
+    .map((it) => ({
+      title: truncate(it?.title || "", VRC_LIMITS.maxReportItemTitle),
+      description: truncate(it?.description || "", VRC_LIMITS.maxReportItemDesc),
+    }));
+  return {
+    questionId: String(question?._id ?? report?.questionId ?? ""),
+    question: truncate(
+      question?.tagLine || question?.questionText || "",
+      VRC_LIMITS.maxReportQuestion
+    ),
+    introduction: truncate(report?.introduction || "", VRC_LIMITS.maxReportIntro),
+    items,
+  };
+}
+
 /** 4象限でクラスタIDを決める（0: X-/Z-, 1: X+/Z-, 2: X-/Z+, 3: X+/Z+） */
 export function quadrantCluster(posX, posZ) {
   return (posX >= 0 ? 1 : 0) + (posZ >= 0 ? 2 : 0);
@@ -58,9 +80,16 @@ export function byteSize(obj) {
   return Buffer.byteLength(JSON.stringify(obj), "utf8");
 }
 
-/** 16KB を超える場合、更新が古い参加者から落として収める */
+/** 16KB を超える場合、レポート → 更新が古い参加者 → 論点の順に落として収める */
 export function enforceSizeLimit(state, maxBytes = VRC_LIMITS.maxBytes) {
-  const out = { ...state, participants: [...state.participants] };
+  const out = {
+    ...state,
+    participants: [...state.participants],
+    reports: [...(state.reports || [])],
+  };
+  while (byteSize(out) > maxBytes && out.reports.length > 0) {
+    out.reports.pop();
+  }
   while (byteSize(out) > maxBytes && out.participants.length > 0) {
     out.participants.pop();
   }
@@ -75,6 +104,7 @@ export function buildWorldState({
   questions = [],
   supportCounts = new Map(),
   participantStates = [],
+  reportsByQuestionId = new Map(),
   totalMessages = 0,
   participantCount,
   now = new Date(),
@@ -83,6 +113,19 @@ export function buildWorldState({
     .map((q) => toKeyIssue(q, supportCounts.get(String(q._id)) ?? 0))
     .sort((a, b) => b.supportCount - a.supportCount)
     .slice(0, VRC_LIMITS.maxKeyIssues);
+
+  // 支持数の多い問いのレポートから優先してホワイトボードに出す
+  const questionById = new Map(questions.map((q) => [String(q._id), q]));
+  const orderedIds = [
+    ...keyIssues.map((k) => k.id),
+    ...questions.map((q) => String(q._id)),
+  ];
+  const reports = [];
+  for (const id of new Set(orderedIds)) {
+    if (reports.length >= VRC_LIMITS.maxReports) break;
+    const r = reportsByQuestionId.get(id);
+    if (r) reports.push(toReport(r, questionById.get(id)));
+  }
 
   const participants = dedupeByDisplayName(participantStates)
     .slice(0, VRC_LIMITS.maxParticipants)
@@ -98,6 +141,7 @@ export function buildWorldState({
     },
     keyIssues,
     participants,
+    reports,
   });
 }
 
@@ -109,6 +153,7 @@ export function emptyWorldState(now = new Date()) {
     stats: { participantCount: 0, totalMessages: 0 },
     keyIssues: [],
     participants: [],
+    reports: [],
   };
 }
 
@@ -191,8 +236,48 @@ export function buildMockWorldState({ now = new Date(), count = 8 } = {}) {
       },
     ],
     participants,
+    reports: MOCK_REPORTS,
   });
 }
+
+const MOCK_REPORTS = [
+  {
+    questionId: "issue_1",
+    question: "匿名性と責任のバランス",
+    introduction:
+      "参加者の多くは、本音を言える匿名性の価値を認めつつ、荒らしや無責任な発言への懸念も共有していました。両立の仕組みについて3つの方向性が見えています。",
+    items: [
+      {
+        title: "段階的な実名化",
+        description: "最初は匿名で発言し、提案として採用する段階で名前を出す二段階方式。",
+      },
+      {
+        title: "AIによる発言の整理",
+        description: "攻撃的な表現をAIが言い換え候補として提示し、本人が選んで投稿する。",
+      },
+      {
+        title: "責任ある少人数グループ",
+        description: "顔の見える5〜6人の班で議論し、班単位で意見を全体に届ける。",
+      },
+    ],
+  },
+  {
+    questionId: "issue_2",
+    question: "AIファシリテーターの公平性",
+    introduction:
+      "AIの要約や論点整理は便利だという声が多い一方、偏りを誰がどう検証するかが最大の論点になりました。",
+    items: [
+      {
+        title: "プロンプトの公開",
+        description: "AIに与えている指示や評価軸を住民が誰でも確認できるようにする。",
+      },
+      {
+        title: "人間の監査役",
+        description: "持ち回りの住民監査役がAIのまとめと元の発言を照合する。",
+      },
+    ],
+  },
+];
 
 function round3(n) {
   return Math.round(n * 1000) / 1000;
