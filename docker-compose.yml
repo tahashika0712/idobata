@@ -30,8 +30,17 @@ services:
       - JWT_SECRET=${JWT_SECRET} # Pass JWT secret from .env
       - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-1d} # Pass expiration, default to 1 day
       - ALLOW_DELETE_THEME=${ALLOW_DELETE_THEME} # Pass theme deletion control
+      - VRC_RENDERER_URL=http://vrc-renderer:3100 # VRChat 用ビジュアルレポート PNG 変換サービス
     # Use the CMD defined in the Dockerfile's development stage
     command: npm run dev
+
+  # --- VRChat: ビジュアルレポート HTML → PNG 変換（内部専用、ポート非公開） ---
+  vrc-renderer:
+    container_name: vrc-renderer
+    build:
+      context: ./vision/vrc-renderer
+    init: true
+    restart: unless-stopped
 
   # --- policy-edit ---
   policy-frontend:

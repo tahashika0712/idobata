@@ -6,6 +6,8 @@ import SharpQuestion from "../models/SharpQuestion.js";
 import Solution from "../models/Solution.js";
 import { VISUAL_LLM_MODEL, callLLM } from "./llmService.js";
 
+const VISUAL_REPORT_MAX_TOKENS = 16000;
+
 export async function getVisualReport(questionId) {
   return QuestionVisualReport.findOne({
     questionId: new mongoose.Types.ObjectId(questionId),
@@ -148,7 +150,9 @@ ${markdownContent}
     const completion = await callLLM(
       [{ role: "user", content: visualPrompt }],
       false,
-      VISUAL_LLM_MODEL
+      VISUAL_LLM_MODEL,
+      // HTML インフォグラフィックは長いので、既定の上限では途中で切れる
+      VISUAL_REPORT_MAX_TOKENS
     );
 
     if (!completion) {

@@ -15,7 +15,7 @@ const openai = new OpenAI({
 const DEFAULT_LLM_MODEL = process.env.LLM_MODEL || "google/gemini-2.5-flash";
 const PRO_LLM_MODEL = process.env.LLM_PRO_MODEL || "google/gemini-2.5-pro";
 const VISUAL_LLM_MODEL =
-  process.env.LLM_VISUAL_MODEL || "anthropic/claude-sonnet-4";
+  process.env.LLM_VISUAL_MODEL || "anthropic/claude-sonnet-5.5";
 
 // Without max_tokens, OpenRouter reserves credits for the model's full output
 // limit (65535 for Gemini 2.5), which fails with 402 on low-balance keys.
@@ -30,17 +30,19 @@ const LLM_MAX_TOKENS =
  * @param {Array} messages - Array of message objects with role and content properties
  * @param {boolean} jsonOutput - Whether to request JSON output from the LLM
  * @param {string} model - The model ID to use (defaults to the LLM_MODEL env var)
+ * @param {number} maxTokens - Output token cap (defaults to LLM_MAX_TOKENS)
  * @returns {string|Object} - Returns parsed JSON object if jsonOutput=true, otherwise string content
  */
 async function callLLM(
   messages,
   jsonOutput = false,
-  model = DEFAULT_LLM_MODEL
+  model = DEFAULT_LLM_MODEL,
+  maxTokens = LLM_MAX_TOKENS
 ) {
   const options = {
     model: model,
     messages: messages,
-    max_tokens: LLM_MAX_TOKENS,
+    max_tokens: maxTokens,
   };
   if (jsonOutput) {
     options.response_format = { type: "json_object" };
@@ -128,7 +130,7 @@ async function testLLM(model) {
 const RECOMMENDED_MODELS = {
   "gemini-flash": "google/gemini-2.5-flash",
   "gemini-pro": "google/gemini-2.5-pro",
-  "claude-sonnet": "anthropic/claude-sonnet-4",
+  "claude-sonnet": "anthropic/claude-sonnet-5.5",
   "gpt-4-turbo": "openai/gpt-4-turbo-preview",
   "gpt-4": "openai/gpt-4",
   "gpt-3.5-turbo": "openai/gpt-3.5-turbo",
