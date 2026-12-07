@@ -59,6 +59,8 @@ export const downloadSessionArchive = async (req, res) => {
       renderPng,
     });
     res.set("Content-Disposition", contentDisposition(fileName));
+    // 管理画面は別オリジン（別ポート）なので、ファイル名をブラウザ側で読めるようにする
+    res.set("Access-Control-Expose-Headers", "Content-Disposition");
     res.set("Cache-Control", "no-store");
     return res.type("application/zip").send(buffer);
   } catch (error) {
