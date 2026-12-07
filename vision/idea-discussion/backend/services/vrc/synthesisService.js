@@ -41,6 +41,11 @@ const events = new Map();
 const recentDurations = [];
 let counter = 0;
 
+/** 開催のリセット時に、そのテーマの発話イベントを消す */
+export function clearSynthesisEvent(themeId) {
+  events.delete(String(themeId));
+}
+
 export function resetSynthesisState() {
   events.clear();
   recentDurations.length = 0;

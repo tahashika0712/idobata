@@ -9,12 +9,16 @@ import {
   triggerReportGeneration,
   triggerVisualReportGeneration,
 } from "../controllers/questionController.js";
+import { exportQuestionReport } from "../controllers/reportExportController.js";
 
 const router = express.Router({ mergeParams: true });
 
 router.get("/", getQuestionsByTheme);
 
 router.get("/:questionId/details", getQuestionDetails);
+
+// 参加者がレポートを手元に保存する（HTML / PNG / まとめて ZIP）
+router.get("/:questionId/export/:file", exportQuestionReport);
 
 router.post("/:questionId/generate-policy", triggerPolicyGeneration);
 

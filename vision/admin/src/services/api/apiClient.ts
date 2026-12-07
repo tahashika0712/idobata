@@ -19,6 +19,34 @@ import type {
 
 export type ApiResult<T> = Result<T, ApiError>;
 
+export interface VrcSessionCounts {
+  questions: number;
+  participants: number;
+  threads: number;
+  messages: number;
+  problems: number;
+  solutions: number;
+  links: number;
+  reports: number;
+}
+
+export interface VrcSessionReset {
+  at: string;
+  reason: string;
+  deleted: Record<string, number>;
+  archivePath: string | null;
+}
+
+export interface VrcSessionStatus {
+  theme: { id: string; title: string };
+  isWorldTheme: boolean;
+  counts: VrcSessionCounts;
+  autoResetIdleMin: number;
+  archiveDir: string | null;
+  lastWorldPollAt: string | null;
+  lastReset: VrcSessionReset | null;
+}
+
 export class ApiClient {
   private baseUrl: string;
 
@@ -245,6 +273,63 @@ export class ApiClient {
         method: "POST",
       }
     );
+  }
+
+  // ---- VRChat 開催の管理（管理者のみ） ----
+
+  async getVrcSessionStatus(
+    themeId: string
+  ): Promise<ApiResult<VrcSessionStatus>> {
+    return this.request<VrcSessionStatus>(
+      `/vrc/admin/themes/${themeId}/session`
+    );
+  }
+
+  async resetVrcSession(
+    themeId: string,
+    confirmTitle: string
+  ): Promise<ApiResult<VrcSessionReset>> {
+    return this.request<VrcSessionReset>(`/vrc/admin/themes/${themeId}/reset`, {
+      method: "POST",
+      body: JSON.stringify({ confirm: confirmTitle }),
+    });
+  }
+
+  /** 開催ログの ZIP を取得する（JSON ではないので request() を使わない） */
+  async downloadVrcSessionArchive(
+    themeId: string,
+    { png = true }: { png?: boolean } = {}
+  ): Promise<ApiResult<{ blob: Blob; fileName: string }>> {
+    const token = localStorage.getItem("auth_token");
+    try {
+      const res = await fetch(
+        `${this.baseUrl}/vrc/admin/themes/${themeId}/archive.zip${png ? "" : "?png=0"}`,
+        { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+      );
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        return err(
+          new ApiError(
+            res.status === 401 || res.status === 403
+              ? ApiErrorType.UNAUTHORIZED
+              : ApiErrorType.SERVER_ERROR,
+            data.message || `Archive download failed (${res.status})`,
+            res.status
+          )
+        );
+      }
+      const cd = res.headers.get("Content-Disposition") ?? "";
+      const star = /filename\*=UTF-8''([^;]+)/i.exec(cd);
+      const fileName = star ? decodeURIComponent(star[1]) : "idobata-log.zip";
+      return ok({ blob: await res.blob(), fileName });
+    } catch (error) {
+      return err(
+        new ApiError(
+          ApiErrorType.NETWORK_ERROR,
+          error instanceof Error ? error.message : "Network error occurred"
+        )
+      );
+    }
   }
 }
 

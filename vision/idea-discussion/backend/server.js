@@ -6,6 +6,7 @@ import express from "express";
 import mongoose from "mongoose";
 import { Server } from "socket.io";
 import themeRoutes from "./routes/themeRoutes.js"; // Import theme routes
+import { startAutoResetMonitor } from "./services/vrc/sessionService.js";
 import { callLLM } from "./services/llmService.js"; // Import LLM service
 
 // Get __dirname equivalent in ES modules
@@ -196,4 +197,6 @@ export { io };
 // --- Start Server ---
 httpServer.listen(PORT, () => {
   console.log(`Backend server listening on port ${PORT}`);
+  // VRChat: ワールドが空になったら開催を自動で終える（VRC_AUTO_RESET_IDLE_MIN、0 で無効）
+  startAutoResetMonitor();
 });

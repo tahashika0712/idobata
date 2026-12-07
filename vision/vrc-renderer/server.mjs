@@ -1,6 +1,7 @@
 // VRChat 向け HTML → PNG レンダラ（内部専用サービス）。
 //
 // POST /render  {"html": "...", "title": "見出し", "page": "1 / 3"}  →  image/png
+// POST /render  {"html": "...", "layout": "page"}  →  幅375pxの縦長1枚の PNG（参加者・主催者の手元保存用）
 //
 // いどばたのビジュアルレポートは幅375pxの縦長インフォグラフィックなので、
 // VRChat の画像上限 (2048x2048) に収まるよう、縦長ページを複数列に折り返した横長画像にする。
@@ -78,7 +79,7 @@ function escapeHtml(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 
-async function render({ html, title, page: pageLabel }) {
+async function render({ html, title, page: pageLabel, layout }) {
   const browser = await getBrowser();
   const page = await browser.newPage();
   let sheetPage = null;
@@ -92,6 +93,7 @@ async function render({ html, title, page: pageLabel }) {
       Math.ceil(Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0))
     );
     const source = await page.screenshot({ type: "png", fullPage: true });
+    if (layout === "page") return source;
     const srcW = REPORT_WIDTH * SOURCE_SCALE;
     const srcH = Math.max(1, fullHeight) * SOURCE_SCALE;
 

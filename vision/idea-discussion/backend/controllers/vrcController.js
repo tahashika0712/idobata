@@ -4,8 +4,9 @@ import QuestionLink from "../models/QuestionLink.js";
 import QuestionVisualReport from "../models/QuestionVisualReport.js";
 import ReportExample from "../models/ReportExample.js";
 import SharpQuestion from "../models/SharpQuestion.js";
-import Theme from "../models/Theme.js";
 import VrcParticipantState from "../models/VrcParticipantState.js";
+import { onSessionReset, recordWorldPoll } from "../services/vrc/sessionService.js";
+import { resolveTheme } from "../services/vrc/themeResolver.js";
 import {
   buildSynthesisView,
   getSynthesisEvent,
@@ -19,6 +20,7 @@ import {
 } from "../services/vrc/worldStateBuilder.js";
 import {
   MOCK_VISUAL_REPORT_HTML,
+  getRendererUrl,
   getRotatingImage,
 } from "../services/vrc/visualReportImage.js";
 
@@ -29,18 +31,8 @@ const cache = new Map();
 export function clearWorldStateCache() {
   cache.clear();
 }
-
-async function resolveTheme(themeIdParam) {
-  const candidate = themeIdParam || process.env.VRC_TARGET_THEME_ID;
-  if (candidate) {
-    if (!mongoose.Types.ObjectId.isValid(candidate)) return null;
-    return Theme.findById(candidate).select("title").lean();
-  }
-  return Theme.findOne({ isActive: true })
-    .sort({ createdAt: -1 })
-    .select("title")
-    .lean();
-}
+// 開催のリセット後は、次のポーリングで空の状態を返す
+onSessionReset(() => clearWorldStateCache());
 
 async function computeWorldState(themeIdParam) {
   const theme = await resolveTheme(themeIdParam);
@@ -141,6 +133,9 @@ export const getWorldState = async (req, res) => {
     return res.status(400).json({ error: "Invalid themeId format" });
   }
 
+  // 自動リセットの判定用に、ワールドが来ている（＝開催中）ことを記録する
+  recordWorldPoll(themeId);
+
   try {
     const state = await getCachedWorldState(themeId);
     return sendJson(res, state);
@@ -210,7 +205,7 @@ export const getVisualReportImage = async (req, res) => {
   if (themeId && !mongoose.Types.ObjectId.isValid(themeId)) {
     return res.status(400).json({ error: "Invalid themeId format" });
   }
-  const rendererUrl = process.env.VRC_RENDERER_URL || "http://vrc-renderer:3100";
+  const rendererUrl = getRendererUrl();
 
   try {
     const entries =

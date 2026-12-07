@@ -59,6 +59,15 @@ async function requestRender(rendererUrl, payload) {
   return Buffer.from(await res.arrayBuffer());
 }
 
+export function getRendererUrl() {
+  return process.env.VRC_RENDERER_URL || "http://vrc-renderer:3100";
+}
+
+/** 幅 375px のレポート HTML を、そのまま縦長 1 枚の PNG にする（手元保存用。キャッシュしない） */
+export function renderReportPage(html, rendererUrl = getRendererUrl()) {
+  return requestRender(rendererUrl, { html, layout: "page" });
+}
+
 /**
  * entries: [{ key, html, title }]（表示順）。今の時間帯の1件を PNG にして返す。
  * 同じ key の描画結果はキャッシュし、同時アクセスでも描画は1回にまとめる。

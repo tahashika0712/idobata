@@ -9,8 +9,8 @@ import IllustrationSummaryContent from "../components/question/IllustrationSumma
 import OpinionSummaryContent from "../components/question/OpinionSummaryContent";
 import OtherOpinionCard from "../components/question/OtherOpinionCard";
 import ReportCard from "../components/question/ReportCard";
+import ReportSaveMenu from "../components/question/ReportSaveMenu";
 import ThemePromptSection from "../components/question/ThemePromptSection";
-import { DownloadButton } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
 import { useQuestionDetail } from "../hooks/useQuestionDetail";
 import { useThemeDetail } from "../hooks/useThemeDetail";
@@ -367,14 +367,28 @@ const QuestionDetail = () => {
                     生成されたレポート
                   </h2>
                 </div>
-                <DownloadButton>すべてダウンロード</DownloadButton>
+                {themeId &&
+                  qId &&
+                  (questionDetail?.debateData ||
+                    questionDetail?.reportExample ||
+                    questionDetail?.visualReport) && (
+                    <ReportSaveMenu themeId={themeId} questionId={qId} />
+                  )}
               </div>
             </div>
 
             {/* 論点まとめカード */}
             <ReportCard
               title="論点まとめ"
-              downloadButtonText="PDFダウンロード"
+              headerAction={
+                themeId && qId ? (
+                  <ReportSaveMenu
+                    themeId={themeId}
+                    questionId={qId}
+                    kind="debate"
+                  />
+                ) : null
+              }
               isEmpty={!questionDetail?.debateData}
               emptyDescription="多くの対話が集まると、論点をまとめたレポートが表示されるようになります。"
             >
@@ -384,7 +398,15 @@ const QuestionDetail = () => {
             {/* 意見まとめカード */}
             <ReportCard
               title="意見まとめ"
-              downloadButtonText="PDFダウンロード"
+              headerAction={
+                themeId && qId ? (
+                  <ReportSaveMenu
+                    themeId={themeId}
+                    questionId={qId}
+                    kind="opinion"
+                  />
+                ) : null
+              }
               isEmpty={
                 !questionDetail?.reportExample ||
                 questionDetail?.reportExample?.issues?.length === 0
@@ -405,7 +427,15 @@ const QuestionDetail = () => {
             {/* イラスト要約カード */}
             <IllustrationReportCard
               title="イラスト要約"
-              downloadButtonText="画像ダウンロード"
+              headerAction={
+                themeId && qId ? (
+                  <ReportSaveMenu
+                    themeId={themeId}
+                    questionId={qId}
+                    kind="illustration"
+                  />
+                ) : null
+              }
               isEmpty={!questionDetail?.visualReport}
               emptyDescription="多くの対話が集まると、意見をまとめたイラストが表示されるようになります。"
             >
