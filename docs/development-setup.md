@@ -96,9 +96,9 @@
 
 2.  **使用する LLM モデルについて:**
     AI チャットや論点抽出に使う LLM モデルは、`.env` の環境変数で上書きできます（省略時は現行の既定モデルを使用）。OpenRouter 側でモデルが提供終了して `404 No endpoints found` になった場合は、[OpenRouter のモデル一覧](https://openrouter.ai/models) で利用可能なモデル ID に差し替えてください。
-    - `LLM_MODEL`: チャット・抽出など標準処理のモデル（既定: `google/gemini-2.5-flash`）
-    - `LLM_PRO_MODEL`: 論点・レポート・政策ドラフト生成など重い処理のモデル（既定: `google/gemini-2.5-pro`）
-    - `LLM_VISUAL_MODEL`: ビジュアルレポート生成のモデル（既定: `anthropic/claude-sonnet-4`）
+    - `LLM_MODEL`: チャット・抽出など標準処理のモデル（既定: `google/gemini-3.8-flash`）
+    - `LLM_PRO_MODEL`: 論点・レポート・政策ドラフト生成など重い処理のモデル（既定: `google/gemini-3.1-pro-preview`）
+    - `LLM_VISUAL_MODEL`: ビジュアルレポート生成のモデル（既定: `anthropic/claude-sonnet-5.5`）
 
 ### Policy Edit セットアップ
 

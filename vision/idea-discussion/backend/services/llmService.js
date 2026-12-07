@@ -12,13 +12,13 @@ const openai = new OpenAI({
 
 // Model IDs are configurable via environment variables so they can be swapped
 // without code changes when a provider deprecates a model.
-const DEFAULT_LLM_MODEL = process.env.LLM_MODEL || "google/gemini-2.5-flash";
-const PRO_LLM_MODEL = process.env.LLM_PRO_MODEL || "google/gemini-2.5-pro";
+const DEFAULT_LLM_MODEL = process.env.LLM_MODEL || "google/gemini-3.8-flash";
+const PRO_LLM_MODEL = process.env.LLM_PRO_MODEL || "google/gemini-3.1-pro-preview";
 const VISUAL_LLM_MODEL =
   process.env.LLM_VISUAL_MODEL || "anthropic/claude-sonnet-5.5";
 
 // Without max_tokens, OpenRouter reserves credits for the model's full output
-// limit (65535 for Gemini 2.5), which fails with 402 on low-balance keys.
+// limit (often 65535 for Gemini), which fails with 402 on low-balance keys.
 const parsedMaxTokens = Number.parseInt(process.env.LLM_MAX_TOKENS ?? "", 10);
 const LLM_MAX_TOKENS =
   Number.isFinite(parsedMaxTokens) && parsedMaxTokens > 0
@@ -128,8 +128,8 @@ async function testLLM(model) {
 
 // List of available models that work well with OpenRouter
 const RECOMMENDED_MODELS = {
-  "gemini-flash": "google/gemini-2.5-flash",
-  "gemini-pro": "google/gemini-2.5-pro",
+  "gemini-flash": "google/gemini-3.8-flash",
+  "gemini-pro": "google/gemini-3.1-pro-preview",
   "claude-sonnet": "anthropic/claude-sonnet-5.5",
   "gpt-4-turbo": "openai/gpt-4-turbo-preview",
   "gpt-4": "openai/gpt-4",

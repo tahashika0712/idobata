@@ -91,7 +91,8 @@ export function completeSynthesis(themeId, id, lines, now = Date.now()) {
   if (!e) return null;
   e.status = "done";
   e.finishedAt = now;
-  e.maxProgress = 100;
+  // maxProgress はここで 100 にしない。生成中に world-state で配信済みの節目だけを残し、
+  // 想定より早く終わったときに未到達の節目（50%・75%…）が完了と同時にまとめて読み上げられないようにする。
   e.resultLines = sanitizeLines(lines);
   recentDurations.push(now - e.startedAt);
   if (recentDurations.length > 5) recentDurations.shift();
@@ -143,8 +144,9 @@ export function estimateProgress(event, now = Date.now()) {
 export function buildSynthesisView(event, now = Date.now()) {
   if (!event) return null;
   const progress = estimateProgress(event, now);
-  if (progress > event.maxProgress) event.maxProgress = progress;
   if (event.status === "generating") {
+    // 節目の到達は生成中にだけ記録する（完了後の 100% で未到達の節目を出さない）
+    if (progress > event.maxProgress) event.maxProgress = progress;
     const ratio = (now - event.startedAt) / Math.max(1, event.expectedMs);
     for (const o of OVERTIME) {
       if (ratio >= o.ratio && (event.overtimeReached || 0) < o.seq) event.overtimeReached = o.seq;

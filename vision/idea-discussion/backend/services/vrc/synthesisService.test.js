@@ -79,6 +79,23 @@ describe("synthesis events", () => {
     expect(v.lines.at(-1)).toEqual({ seq: RESULT_SEQ_BASE + 1, text: "二文目。" });
   });
 
+  it("skips milestones not yet announced when generation finishes early", () => {
+    const e = start(0); // 想定 75 秒 → 25/50/75/90
+    buildSynthesisView(e, 20_000); // 26% → 25% の節目だけ配信済み
+    completeSynthesis(THEME, e.id, ["結果。"], 30_000);
+    const v = buildSynthesisView(e, 31_000);
+    expect(v.progress).toBe(100);
+    expect(v.lines.map((l) => l.seq)).toEqual([1, 2, 3, DONE_SEQ, RESULT_SEQ_BASE]);
+  });
+
+  it("keeps milestones already announced before completion", () => {
+    const e = start(0);
+    buildSynthesisView(e, 60_000); // 80% → 25/50/75 配信済み
+    completeSynthesis(THEME, e.id, ["結果。"], 62_000);
+    const seqs = buildSynthesisView(e, 63_000).lines.map((l) => l.seq);
+    expect(seqs).toEqual([1, 2, 3, 4, 5, DONE_SEQ, RESULT_SEQ_BASE]);
+  });
+
   it("ignores completion for a stale event id", () => {
     const old = start(0);
     const cur = start(1000);
