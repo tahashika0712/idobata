@@ -1,7 +1,9 @@
-import { Bot, Loader2 } from "lucide-react";
+import { Bot, Loader2, Mic, Square } from "lucide-react";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { useDraggable } from "../../../hooks/useDraggable";
+import { useSpeechInput } from "../../../hooks/useSpeechInput";
+import { composeSpeechText } from "../../../lib/speechInput";
 import { Button } from "../../ui/button";
 import {
   ChatSheet as BaseChatSheet,
@@ -36,6 +38,27 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
     initialHeight: window.innerHeight * 0.75,
   });
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // 話し始めたときに入力欄にあった文。聞き取った文はこの後ろにつなげる
+  const speechBaseRef = useRef("");
+
+  const resizeTextarea = () => {
+    const textarea = inputRef.current;
+    if (!textarea) return;
+    textarea.style.height = "auto";
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 128)}px`;
+  };
+
+  const speech = useSpeechInput({
+    onTranscript: (spoken) => {
+      setInputValue(composeSpeechText(speechBaseRef.current, spoken));
+      requestAnimationFrame(resizeTextarea);
+    },
+  });
+
+  const handleMicClick = () => {
+    if (!speech.listening) speechBaseRef.current = inputValue;
+    speech.toggle();
+  };
 
   useEffect(() => {
     if (!isSending && isOpen && inputRef.current && !disabled) {
@@ -45,6 +68,7 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
 
   const handleSendMessage = () => {
     if (inputValue.trim() && !isSending) {
+      speech.cancel();
       setIsSending(true);
 
       const message = inputValue;
@@ -75,11 +99,10 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    // 聞き取り中に手で直したら、聞き取りを打ち切って手入力を優先する
+    if (speech.listening) speech.cancel();
     setInputValue(e.target.value);
-    // Auto-resize textarea
-    const textarea = e.target;
-    textarea.style.height = "auto";
-    textarea.style.height = `${Math.min(textarea.scrollHeight, 128)}px`;
+    resizeTextarea();
   };
 
   const handleKeyDown = (
@@ -106,6 +129,84 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
     </div>
   );
 
+  const renderInputArea = () => (
+    <div className="px-4 pb-4 pt-2">
+      <div className="bg-white rounded-2xl border border-gray-400 pb-3">
+        <textarea
+          value={inputValue}
+          onChange={handleInputChange}
+          onKeyDown={handleKeyDown}
+          placeholder={speech.listening ? "話してください…" : "ここに入力"}
+          className="w-full px-4 py-3 bg-white border-0 rounded-2xl focus:outline-none text-base resize-none min-h-12 max-h-32 text-gray-700 placeholder-gray-400"
+          disabled={isSending}
+          rows={1}
+          style={{ height: "48px", overflow: "hidden" }}
+          ref={inputRef}
+        />
+        {(speech.listening || speech.error) && (
+          <p
+            className={`px-4 pb-2 text-xs ${speech.error ? "text-red-600" : "text-gray-500"}`}
+            aria-live="polite"
+          >
+            {speech.error ??
+              "聞き取り中… 話し終わったらマイクのボタンをもう一度押してください"}
+          </p>
+        )}
+        <div className="flex justify-between items-end px-3">
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-gray-600 border-gray-300 hover:bg-gray-50 rounded-full px-3 py-1 text-xs h-7 font-medium"
+              onClick={() => onSendMessage?.("お題を変える")}
+            >
+              お題を変える
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-gray-600 border-gray-300 hover:bg-gray-50 rounded-full px-3 py-1 text-xs h-7 font-medium"
+              onClick={() => onSendMessage?.("対話を終わる")}
+            >
+              対話を終わる
+            </Button>
+          </div>
+          <div className="flex gap-2 flex-shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleMicClick}
+              disabled={isSending}
+              aria-label={
+                speech.listening ? "音声入力を止める" : "音声で入力する"
+              }
+              aria-pressed={speech.listening}
+              title={speech.listening ? "音声入力を止める" : "音声で入力する"}
+              className={
+                speech.listening
+                  ? "bg-red-500 hover:bg-red-600 text-white border-red-500 rounded-lg w-10 h-10 p-0 flex items-center justify-center shadow-sm animate-pulse"
+                  : "text-gray-600 border-gray-300 hover:bg-gray-50 rounded-lg w-10 h-10 p-0 flex items-center justify-center shadow-sm"
+              }
+            >
+              {speech.listening ? (
+                <Square className="h-4 w-4 fill-current" />
+              ) : (
+                <Mic className="h-5 w-5" />
+              )}
+            </Button>
+            <Button
+              onClick={handleSendMessage}
+              className="bg-blue-500 hover:bg-blue-600 text-white rounded-lg w-10 h-10 flex items-center justify-center text-xl font-bold shadow-sm flex-shrink-0"
+              disabled={!inputValue.trim() || isSending}
+            >
+              {isSending ? <Loader2 className="h-5 w-5 animate-spin" /> : "↑"}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
   // For desktop view, we don't use the sheet component
   if (isDesktop) {
     return (
@@ -127,56 +228,7 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
 
         {/* Input Area - Fixed at bottom */}
         <div className="flex-shrink-0 bg-gradient-to-br from-[#E1EAFB] to-[#E5F5F7] border-t border-gray-200">
-          {disabled ? (
-            renderDisabledState()
-          ) : (
-            <div className="px-4 pb-4 pt-2">
-              <div className="bg-white rounded-2xl border border-gray-400 pb-3">
-                <textarea
-                  value={inputValue}
-                  onChange={handleInputChange}
-                  onKeyDown={handleKeyDown}
-                  placeholder="ここに入力"
-                  className="w-full px-4 py-3 bg-white border-0 rounded-2xl focus:outline-none text-base resize-none min-h-12 max-h-32 text-gray-700 placeholder-gray-400"
-                  disabled={isSending}
-                  rows={1}
-                  style={{ height: "48px", overflow: "hidden" }}
-                  ref={inputRef}
-                />
-                <div className="flex justify-between items-end px-3">
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="text-gray-600 border-gray-300 hover:bg-gray-50 rounded-full px-3 py-1 text-xs h-7 font-medium"
-                      onClick={() => onSendMessage?.("お題を変える")}
-                    >
-                      お題を変える
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="text-gray-600 border-gray-300 hover:bg-gray-50 rounded-full px-3 py-1 text-xs h-7 font-medium"
-                      onClick={() => onSendMessage?.("対話を終わる")}
-                    >
-                      対話を終わる
-                    </Button>
-                  </div>
-                  <Button
-                    onClick={handleSendMessage}
-                    className="bg-blue-500 hover:bg-blue-600 text-white rounded-lg w-10 h-10 flex items-center justify-center text-xl font-bold shadow-sm flex-shrink-0"
-                    disabled={!inputValue.trim() || isSending}
-                  >
-                    {isSending ? (
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                    ) : (
-                      "↑"
-                    )}
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
+          {disabled ? renderDisabledState() : renderInputArea()}
         </div>
       </div>
     );
@@ -210,56 +262,7 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
 
         {/* Input Area - Fixed at bottom */}
         <div className="flex-shrink-0 bg-gradient-to-br from-[#E1EAFB] to-[#E5F5F7] border-t border-gray-200">
-          {disabled ? (
-            renderDisabledState()
-          ) : (
-            <div className="px-4 pb-4 pt-2">
-              <div className="bg-white rounded-2xl border border-gray-400 pb-3">
-                <textarea
-                  value={inputValue}
-                  onChange={handleInputChange}
-                  onKeyDown={handleKeyDown}
-                  placeholder="ここに入力"
-                  className="w-full px-4 py-3 bg-white border-0 rounded-2xl focus:outline-none text-base resize-none min-h-12 max-h-32 text-gray-700 placeholder-gray-400"
-                  disabled={isSending}
-                  rows={1}
-                  style={{ height: "48px", overflow: "hidden" }}
-                  ref={inputRef}
-                />
-                <div className="flex justify-between items-end px-3">
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="text-gray-600 border-gray-300 hover:bg-gray-50 rounded-full px-3 py-1 text-xs h-7 font-medium"
-                      onClick={() => onSendMessage?.("お題を変える")}
-                    >
-                      お題を変える
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="text-gray-600 border-gray-300 hover:bg-gray-50 rounded-full px-3 py-1 text-xs h-7 font-medium"
-                      onClick={() => onSendMessage?.("対話を終わる")}
-                    >
-                      対話を終わる
-                    </Button>
-                  </div>
-                  <Button
-                    onClick={handleSendMessage}
-                    className="bg-blue-500 hover:bg-blue-600 text-white rounded-lg w-10 h-10 flex items-center justify-center text-xl font-bold shadow-sm flex-shrink-0"
-                    disabled={!inputValue.trim() || isSending}
-                  >
-                    {isSending ? (
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                    ) : (
-                      "↑"
-                    )}
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
+          {disabled ? renderDisabledState() : renderInputArea()}
         </div>
       </ChatSheetContent>
     </BaseChatSheet>
