@@ -1,0 +1,32 @@
+# [tahashika] 改変版で足した運用の道具（deploy/tahashika）のテスト。本体のテストは check.yml
+name: check-tahashika
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  tools:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: 利用状況の集計
+        working-directory: deploy/tahashika/stats
+        run: node --test
+      - name: プッシュ前のチェック
+        working-directory: deploy/tahashika/githooks
+        run: node --test
+      - name: スクリプトの構文（Windows PowerShell）
+        shell: powershell
+        run: |
+          $bad = 0
+          Get-ChildItem deploy/tahashika/scripts/*.ps1 | ForEach-Object {
+            $errors = $null
+            [void][Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$errors)
+            foreach ($e in $errors) { Write-Host "$($_.Name):$($e.Extent.StartLineNumber) $($e.Message)"; $bad++ }
+          }
+          exit $bad

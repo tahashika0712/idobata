@@ -2,6 +2,7 @@
 #   ローカル確認:  http://localhost:8080 (ユーザー画面) / http://localhost:8081 (管理画面)
 #   公開時のみ:    cloudflared (profile: public) が起動し
 #                  .env の PUBLIC_URL / ADMIN_URL に繋がる
+#   プロジェクト名は .env の COMPOSE_PROJECT_NAME で変えられる。名前が変わると、データの保管場所（ボリューム）も別になる
 name: idobata-tahashika
 
 services:
@@ -18,12 +19,12 @@ services:
       target: production
     restart: unless-stopped
     depends_on: [mongo, python-service]
-    env_file: .env
+    env_file: ${ENV_FILE:-.env}
     environment:
       MONGODB_URI: mongodb://mongo:27017/idea_discussion_db
       # プロフィール画像 URL の基点（未設定だと http://localhost:3000 になり公開時に画像が出ない）
-      API_BASE_URL: ${PUBLIC_URL:-http://localhost:8080}
-      IDEA_CORS_ORIGIN: ${PUBLIC_URL:-http://localhost:8080},${ADMIN_URL:-http://localhost:8081},http://localhost:8080,http://localhost:8081
+      API_BASE_URL: ${PUBLIC_URL:-http://localhost:${WEB_PORT:-8080}}
+      IDEA_CORS_ORIGIN: ${PUBLIC_URL:-http://localhost:${WEB_PORT:-8080}},${ADMIN_URL:-http://localhost:${ADMIN_PORT:-8081}},http://localhost:${WEB_PORT:-8080},http://localhost:${ADMIN_PORT:-8081}
       # cloudflared と gateway（nginx）の 2 段を通って届く（ログイン失敗の回数制限で、アクセス元の IP を見分ける）
       TRUST_PROXY: "2"
       # チャットの回数制限は管理画面「公開・アクセス設定」で行うので、公式の回数制限は切る（二重にしない）
@@ -40,7 +41,8 @@ services:
       context: ../../vision/python-service
     restart: unless-stopped
     environment:
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # 空だと起動に失敗して再起動を繰り返すので、仮の値を入れる（分析機能を使ったときだけエラーになる）
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-not-set}
       # バックエンドと同じ鍵（.env）。無いと分析機能が 503 になる
       PYTHON_SERVICE_API_KEY: ${PYTHON_SERVICE_API_KEY:-}
     volumes:
@@ -62,7 +64,7 @@ services:
         APP_DIR: vision/admin
         VITE_ALLOW_DELETE_THEME: "false"
         # 管理画面に表示する「利用者向けURL」のベース
-        VITE_PUBLIC_SITE_URL: ${PUBLIC_URL:-http://localhost:8080}
+        VITE_PUBLIC_SITE_URL: ${PUBLIC_URL:-http://localhost:${WEB_PORT:-8080}}
     restart: unless-stopped
 
   gateway:
@@ -75,8 +77,8 @@ services:
       admin: { condition: service_started, restart: true }
     ports:
       # 127.0.0.1 のみに公開（LAN/インターネットからは直接見えない）
-      - "127.0.0.1:8080:80"
-      - "127.0.0.1:8081:81"
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+      - "127.0.0.1:${ADMIN_PORT:-8081}:81"
     volumes:
       - ./nginx/gateway.conf:/etc/nginx/conf.d/default.conf:ro
       - ./nginx/proxy_common.inc:/etc/nginx/conf.d/proxy_common.inc:ro
@@ -95,7 +97,7 @@ services:
       MONGODB_URI: mongodb://mongo:27017/idea_discussion_db
       TUNNEL_READY_URL: http://cloudflared:20241/ready
     ports:
-      - "127.0.0.1:8082:8082"
+      - "127.0.0.1:${STATS_PORT:-8082}:8082"
     volumes:
       - access_logs:/logs
       - stats_data:/data

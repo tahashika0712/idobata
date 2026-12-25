@@ -63,12 +63,34 @@ cloudflared tunnel route dns idobata idobata-admin.example.com
 
 公開する前に、OpenRouter の管理画面で利用上限を設定してください。チャットは誰でも送れるので、回数制限だけでは費用の上限になりません。
 
+## 変更して、サイトに反映する
+
+作業用と本番用で、フォルダ（`git clone` したもの）を分けます。本番用のフォルダでは編集しません。
+
+1. 作業用のフォルダでブランチを切って、変更する
+2. `scripts/trial.ps1` で、本番とは別のデータを使って試す（ http://localhost:18080 / 管理画面 http://localhost:18081 ）
+3. 公開用のブランチに取り込んで、GitHub にプッシュする
+4. 本番用のフォルダで `scripts/deploy.ps1` を実行する。自動テストの確認、バックアップ、ビルド、入れ替え、動作確認までを行い、問題があれば前の版に戻す
+
+作業用のフォルダでは、プッシュ前のチェックを有効にしておきます。`.env` などに入っている値や、API キーらしい文字列が混ざっていると、プッシュを止めます。
+
+```bash
+git config core.hooksPath deploy/tahashika/githooks
+git config idobata.secretsDir "本番用のフォルダ/deploy/tahashika"   # 照合する .env がある場所
+```
+
+メールアドレスなど、ほかにも公開したくない言葉は、`private-words.txt` に 1 行ずつ書きます（Git 管理外）。
+
+`.env` の `COMPOSE_PROJECT_NAME` が変わると、データの保管場所も別になり、空のサイトが立ち上がります。動かし始めた後は変えないでください。
+
 ## スクリプト（Windows PowerShell）
 
 | ファイル | すること |
 |---|---|
 | `scripts/start-local.ps1` | 公開せずに起動する |
 | `scripts/publish.ps1` / `unpublish.ps1` | 公開する / 公開を止める。別の PC が同じドメインで公開中なら中止する |
+| `scripts/trial.ps1` | 試す環境を起動する。`-FromBackup` で最新のバックアップの内容を写す、`-Stop` で止める、`-Reset` で試したデータも消す |
+| `scripts/deploy.ps1` | GitHub の最新の版をサイトに反映する。`-Rollback` で 1 つ前の版に戻す |
 | `scripts/backup.ps1` | 全データを `%USERPROFILE%\idobata-backups` に保存する。`-Install` で毎日 4:00 に自動実行、`-CopyTo <フォルダ>` で zip を別の場所にもコピーする |
 | `scripts/restore.ps1` | バックアップから戻す。ボリュームが全部消えた後でも使える。`-From` で zip を指定、`-Only stats` などで一部だけ戻す |
 | `scripts/apply-passwords.ps1` | `admin-credentials.txt`（`メール:` と `パスワード:` の 2 行。Git 管理外）のパスワードを管理者アカウントに反映する |
@@ -93,4 +115,4 @@ cloudflared tunnel route dns idobata idobata-admin.example.com
 - 端末の ID と IP アドレスは、元に戻せない形（ハッシュ）にして保存します。集計が済んだ生のログは、5MB を超えると空にします。
 - 管理画面・ボット・この PC からの直接アクセスは、人数に数えません。自分の確認を数えたくないときは `/preview` から開くと、そのブラウザは 24 時間数えません。
 - ボットのアクセスとエラーは別に残します（最大 50 万件）。
-- テストは `stats` フォルダで `node --test` です。
+- テストは `stats` フォルダで `node --test` です（プッシュすると GitHub でも実行されます）。
