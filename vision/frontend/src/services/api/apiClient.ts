@@ -1,5 +1,6 @@
 import { err, ok } from "neverthrow";
 import type { QuestionDetailResponse } from "../../hooks/useQuestionDetail";
+import type { OpinionOrigin } from "../../lib/tahashika/opinionReaction";
 import type {
   DigestDraft,
   Opinion,
@@ -41,6 +42,26 @@ const defaultRetryOptions: RetryOptions = {
     );
   },
 };
+
+// [tahashika] チャットの送信用。サーバーがコードを付けて断ったときは送り直さない
+// （サーバー側で再試行済み。送り直すと送信回数の制限にも余分に数えられる）
+const chatRetryOptions: Partial<RetryOptions> = {
+  shouldRetry: (error) =>
+    !(error.data as { code?: unknown } | undefined)?.code &&
+    defaultRetryOptions.shouldRetry(error),
+};
+
+// [tahashika] 自分の意見をレポートに反映するボタンの状態
+export interface ReflectionStatus {
+  state: "hidden" | "collecting" | "ready" | "running" | "full" | "busy";
+  count?: number;
+  needed?: number;
+  job?: {
+    questionId: string;
+    title: string;
+    state: "running" | "done" | "failed";
+  } | null;
+}
 
 export class ApiClient {
   private httpClient: HttpClient;
@@ -217,6 +238,27 @@ export class ApiClient {
     );
   }
 
+  // [tahashika]
+  async getReflection(
+    themeId: string,
+    userId: string
+  ): Promise<HttpResult<ReflectionStatus>> {
+    return this.httpClient.get<ReflectionStatus>(
+      `/themes/${themeId}/chat/reflection?userId=${encodeURIComponent(userId)}`
+    );
+  }
+
+  // [tahashika] 費用がかかるので、失敗しても自動では送り直さない
+  async startReflection(
+    themeId: string,
+    userId: string
+  ): Promise<HttpResult<ReflectionStatus>> {
+    return this.httpClient.post<ReflectionStatus>(
+      `/themes/${themeId}/chat/reflection`,
+      { userId }
+    );
+  }
+
   async sendMessage(
     userId: string,
     message: string,
@@ -225,16 +267,38 @@ export class ApiClient {
   ): Promise<
     HttpResult<{ response: string; threadId: string; userId: string }>
   > {
-    return this.withRetry(() =>
-      this.httpClient.post<{
-        response: string;
-        threadId: string;
-        userId: string;
-      }>(`/themes/${themeId}/chat/messages`, {
-        userId,
-        message,
-        threadId,
-      })
+    return this.withRetry(
+      () =>
+        this.httpClient.post<{
+          response: string;
+          threadId: string;
+          userId: string;
+        }>(`/themes/${themeId}/chat/messages`, {
+          userId,
+          message,
+          threadId,
+        }),
+      chatRetryOptions
+    );
+  }
+
+  // [tahashika] 「寄せられた意見」への反応から対話を始める
+  async sendOpinionReaction(
+    userId: string,
+    origin: OpinionOrigin,
+    themeId: string,
+    threadId?: string
+  ): Promise<
+    HttpResult<{ response: string; threadId: string; userId: string }>
+  > {
+    return this.withRetry(
+      () =>
+        this.httpClient.post<{
+          response: string;
+          threadId: string;
+          userId: string;
+        }>(`/themes/${themeId}/chat/messages`, { userId, origin, threadId }),
+      chatRetryOptions
     );
   }
 
@@ -247,18 +311,20 @@ export class ApiClient {
   ): Promise<
     HttpResult<{ response: string; threadId: string; userId: string }>
   > {
-    return this.withRetry(() =>
-      this.httpClient.post<{
-        response: string;
-        threadId: string;
-        userId: string;
-      }>(`/themes/${themeId}/chat/messages`, {
-        userId,
-        message,
-        threadId,
-        questionId, // Pass questionId as part of the request body
-        context: "question", // Add context to indicate this is a question-specific message
-      })
+    return this.withRetry(
+      () =>
+        this.httpClient.post<{
+          response: string;
+          threadId: string;
+          userId: string;
+        }>(`/themes/${themeId}/chat/messages`, {
+          userId,
+          message,
+          threadId,
+          questionId, // Pass questionId as part of the request body
+          context: "question", // Add context to indicate this is a question-specific message
+        }),
+      chatRetryOptions
     );
   }
 
@@ -306,9 +372,15 @@ export class ApiClient {
     );
   }
 
-  async getThemeDetail(id: string): Promise<HttpResult<ThemeDetailResponse>> {
+  // [tahashika] userId を渡すと、自分の意見に isMine が付く
+  async getThemeDetail(
+    id: string,
+    userId: string
+  ): Promise<HttpResult<ThemeDetailResponse>> {
     return this.withRetry(() =>
-      this.httpClient.get<ThemeDetailResponse>(`/themes/${id}/detail`)
+      this.httpClient.get<ThemeDetailResponse>(
+        `/themes/${id}/detail?userId=${encodeURIComponent(userId)}`
+      )
     );
   }
 

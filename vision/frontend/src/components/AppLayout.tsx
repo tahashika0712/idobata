@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Outlet, useOutletContext } from "react-router-dom";
 import { Link } from "../contexts/MockContext";
 import { apiClient } from "../services/api/apiClient";
+import { chatSendErrorText } from "../services/api/apiError"; // [tahashika]
 import type {
   Message,
   NotificationType,
@@ -69,7 +70,10 @@ function AppLayout() {
 
       if (result.isErr()) {
         const apiError = result.error;
-        throw new Error(`API error: ${apiError.message}`);
+        // [tahashika] エラーコード付きで知らせる
+        const text = chatSendErrorText(apiError);
+        setMessages((prev) => [...prev, new SystemMessage(text)]);
+        return;
       }
 
       const responseData = result.value;

@@ -38,13 +38,23 @@ app.use(express.urlencoded({ extended: true }));
 // "$" で始まるキーを断る（NoSQL インジェクション対策）
 app.use(rejectMongoOperators);
 
+app.use("/api", errorCodes); // [tahashika] エラーコードと記録
+
 // --- API Routes ---
 // Health Check Endpoint
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", timestamp: new Date() });
 });
 
+import { searchVisibility } from "./controllers/adminAccessController.js"; // [tahashika]
+import { chatRateLimit, sharedResponse } from "./middleware/accessControl.js"; // [tahashika]
+import { errorCodes } from "./middleware/errorCodes.js"; // [tahashika]
 import { rejectMongoOperators } from "./middleware/rejectMongoOperators.js";
+import adminAccessRoutes from "./routes/adminAccessRoutes.js"; // [tahashika] 公開・アクセス設定
+import adminAiModelRoutes from "./routes/adminAiModelRoutes.js"; // [tahashika] AI モデル設定
+import adminAiUsageRoutes from "./routes/adminAiUsageRoutes.js"; // [tahashika] AI の利用と費用
+import adminQuestionRoutes from "./routes/adminQuestionRoutes.js"; // [tahashika] 重要論点の状態
+import adminTestChatRoutes from "./routes/adminTestChatRoutes.js"; // [tahashika] 管理画面テストチャット
 import authRoutes from "./routes/authRoutes.js"; // 追加: 認証ルート
 import likeRoutes from "./routes/likeRoutes.js"; // Import like routes
 import questionEmbeddingRoutes from "./routes/questionEmbeddingRoutes.js";
@@ -77,14 +87,20 @@ app.use(
 app.use("/api/themes/:themeId/policy-drafts", themePolicyRoutes);
 app.use("/api/themes/:themeId/digest-drafts", themeDigestRoutes);
 app.use("/api/themes/:themeId/import", themeImportRoutes);
-app.use("/api/themes/:themeId/chat", themeChatRoutes);
+app.use("/api/themes/:themeId/chat", chatRateLimit, themeChatRoutes); // [tahashika] 回数制限
 app.use("/api/themes/:themeId", themeEmbeddingRoutes);
 app.use("/api/questions/:questionId", questionEmbeddingRoutes);
 
 app.use("/api/site-config", siteConfigRoutes);
-app.use("/api/top-page-data", topPageRoutes); // Add top page routes
+app.use("/api/top-page-data", sharedResponse(), topPageRoutes); // [tahashika] 使い回し
 app.use("/api/users", userRoutes);
 app.use("/api/likes", likeRoutes);
+app.use("/api/admin/test-chat", adminTestChatRoutes); // [tahashika]
+app.use("/api/admin/ai-models", adminAiModelRoutes); // [tahashika]
+app.use("/api/admin/ai-usage", adminAiUsageRoutes); // [tahashika]
+app.use("/api/admin/access-settings", adminAccessRoutes); // [tahashika]
+app.use("/api/admin/questions", adminQuestionRoutes); // [tahashika]
+app.get("/api/search-visibility", searchVisibility); // [tahashika]
 app.use("/uploads", serveUploads(path.join(__dirname, "uploads")));
 
 // For development, add a fallback route to handle non-API requests

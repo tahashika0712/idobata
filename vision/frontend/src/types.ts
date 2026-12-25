@@ -83,6 +83,8 @@ export interface PreviousExtractions {
 // ドメインオブジェクトの型定義
 export interface Problem {
   _id: string;
+  emoji?: string; // [tahashika] カードに添える絵文字
+  isMine?: boolean; // [tahashika] 自分の対話から抽出された意見
   statement: string;
   version?: number;
   sourceType?: string;
@@ -91,6 +93,8 @@ export interface Problem {
 
 export interface Solution {
   _id: string;
+  emoji?: string; // [tahashika] カードに添える絵文字
+  isMine?: boolean; // [tahashika] 自分の対話から抽出された意見
   statement: string;
   version?: number;
   sourceType?: string;
@@ -101,6 +105,7 @@ export interface Question {
   _id: string;
   questionText: string;
   tagLine?: string;
+  emoji?: string; // [tahashika] カードに添える絵文字
   tags?: string[];
   createdAt?: string;
   issueCount?: number; // 追加: 関連する課題の数
@@ -150,12 +155,14 @@ export interface Theme {
   keyQuestionCount?: number;
   commentCount?: number;
   disableNewComment?: boolean;
+  emoji?: string | null; // [tahashika]
 }
 
 export interface Opinion {
   id: string;
   type: "problem" | "solution";
   text: string;
+  emoji?: string; // [tahashika]
   authorName: string;
   questionTagline: string;
   questionId: string;

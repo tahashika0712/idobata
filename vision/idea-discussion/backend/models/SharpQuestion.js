@@ -11,6 +11,7 @@ const sharpQuestionSchema = new mongoose.Schema(
       type: String,
       required: false,
     },
+    emoji: { type: String }, // [tahashika] カードに添える絵文字（services/opinionEmoji.js）
     tags: {
       type: [String],
       default: [],
@@ -27,6 +28,11 @@ const sharpQuestionSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Theme",
       required: true,
+    },
+    // [tahashika] 参加者に見せなくした日時。null・項目なしは表示中（models/questionVisibility.js）
+    hiddenAt: {
+      type: Date,
+      default: null,
     },
     clusteringResults: {
       type: Map,

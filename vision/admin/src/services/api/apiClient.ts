@@ -1,6 +1,7 @@
 import { type Result, err, ok } from "neverthrow";
 import { ApiError, ApiErrorType } from "./apiError";
 import type {
+  AdminQuestionList,
   ClusteringParams,
   ClusteringResult,
   CreateThemePayload,
@@ -8,6 +9,7 @@ import type {
   LoginCredentials,
   LoginResponse,
   Question,
+  ReportType,
   SiteConfig,
   Theme,
   UpdateSiteConfigPayload,
@@ -205,46 +207,45 @@ export class ApiClient {
     return this.request<Question[]>(`/themes/${themeId}/questions`);
   }
 
-  async generateQuestions(themeId: string): Promise<ApiResult<void>> {
-    return this.request<void>(`/themes/${themeId}/generate-questions`, {
+  async generateQuestions(
+    themeId: string
+  ): Promise<ApiResult<{ created: number; hidden: number }>> {
+    return this.request(`/themes/${themeId}/generate-questions`, {
       method: "POST",
     });
   }
 
-  async generateVisualReport(
-    themeId: string,
-    questionId: string
-  ): Promise<ApiResult<{ message: string }>> {
-    return this.request<{ message: string }>(
-      `/themes/${themeId}/questions/${questionId}/generate-visual-report`,
-      {
-        method: "POST",
-      }
-    );
+  // [tahashika] 重要論点の状態・表示の切り替え・レポート作成
+  async getAdminQuestions(
+    themeId: string
+  ): Promise<ApiResult<AdminQuestionList>> {
+    return this.request(`/admin/questions/${themeId}`);
   }
 
-  async generateReportExample(
+  async setQuestionHidden(
     themeId: string,
-    questionId: string
-  ): Promise<ApiResult<{ message: string }>> {
-    return this.request<{ message: string }>(
-      `/themes/${themeId}/questions/${questionId}/generate-report`,
-      {
-        method: "POST",
-      }
-    );
+    questionId: string,
+    hidden: boolean
+  ): Promise<ApiResult<{ hiddenAt: string | null }>> {
+    return this.request(`/admin/questions/${themeId}/${questionId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ hidden }),
+    });
   }
 
-  async generateDebateAnalysis(
+  async generateQuestionReport(
     themeId: string,
-    questionId: string
+    questionId: string,
+    type: ReportType
   ): Promise<ApiResult<{ message: string }>> {
-    return this.request<{ message: string }>(
-      `/themes/${themeId}/questions/${questionId}/generate-debate-analysis`,
-      {
-        method: "POST",
-      }
-    );
+    const path = {
+      visual: "generate-visual-report",
+      debate: "generate-debate-analysis",
+      report: "generate-report",
+    }[type];
+    return this.request(`/themes/${themeId}/questions/${questionId}/${path}`, {
+      method: "POST",
+    });
   }
 }
 

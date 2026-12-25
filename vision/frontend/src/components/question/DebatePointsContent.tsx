@@ -27,12 +27,10 @@ const DebatePointsContent = ({ debateData }: DebatePointsContentProps) => {
 
   return (
     <div className="space-y-12">
-      {/* 主要な論点と対立軸 */}
+      {/* 主な対立軸 */}
       <div>
         <div className="border-b border-gray-300 pb-2 mb-4">
-          <h4 className="text-2xl font-bold text-gray-800">
-            主要な論点と対立軸
-          </h4>
+          <h4 className="text-2xl font-bold text-gray-800">主な対立軸</h4>
         </div>
 
         <div className="space-y-6">

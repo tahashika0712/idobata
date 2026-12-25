@@ -1,0 +1,119 @@
+# いどばたビジョンを 1 台の PC で動かし、Cloudflare Tunnel で公開する構成（手順は README.md）
+#   ローカル確認:  http://localhost:8080 (ユーザー画面) / http://localhost:8081 (管理画面)
+#   公開時のみ:    cloudflared (profile: public) が起動し
+#                  .env の PUBLIC_URL / ADMIN_URL に繋がる
+name: idobata-tahashika
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+
+  backend:
+    build:
+      context: ../..
+      dockerfile: vision/idea-discussion/backend/Dockerfile
+      target: production
+    restart: unless-stopped
+    depends_on: [mongo, python-service]
+    env_file: .env
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/idea_discussion_db
+      # プロフィール画像 URL の基点（未設定だと http://localhost:3000 になり公開時に画像が出ない）
+      API_BASE_URL: ${PUBLIC_URL:-http://localhost:8080}
+      IDEA_CORS_ORIGIN: ${PUBLIC_URL:-http://localhost:8080},${ADMIN_URL:-http://localhost:8081},http://localhost:8080,http://localhost:8081
+      # cloudflared と gateway（nginx）の 2 段を通って届く（ログイン失敗の回数制限で、アクセス元の IP を見分ける）
+      TRUST_PROXY: "2"
+      # チャットの回数制限は管理画面「公開・アクセス設定」で行うので、公式の回数制限は切る（二重にしない）
+      RATE_LIMIT_CHAT_PER_USER_PER_MINUTE: "0"
+      RATE_LIMIT_CHAT_PER_IP_PER_MINUTE: "0"
+      RATE_LIMIT_CHAT_PER_IP_PER_DAY: "0"
+    volumes:
+      - uploads:/app/vision/idea-discussion/backend/uploads
+
+  # 管理画面の分析機能（埋め込み生成・ベクトル検索・クラスタリング）用。OpenAI API を使う。
+  # バックエンドからは既定の http://python-service:8000 で参照される。外部には公開しない。
+  python-service:
+    build:
+      context: ../../vision/python-service
+    restart: unless-stopped
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # バックエンドと同じ鍵（.env）。無いと分析機能が 503 になる
+      PYTHON_SERVICE_API_KEY: ${PYTHON_SERVICE_API_KEY:-}
+    volumes:
+      - chroma_data:/data/chroma
+
+  web:
+    build:
+      context: ../..
+      dockerfile: deploy/tahashika/Dockerfile.web
+      args:
+        APP_DIR: vision/frontend
+    restart: unless-stopped
+
+  admin:
+    build:
+      context: ../..
+      dockerfile: deploy/tahashika/Dockerfile.web
+      args:
+        APP_DIR: vision/admin
+        VITE_ALLOW_DELETE_THEME: "false"
+        # 管理画面に表示する「利用者向けURL」のベース
+        VITE_PUBLIC_SITE_URL: ${PUBLIC_URL:-http://localhost:8080}
+    restart: unless-stopped
+
+  gateway:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    # 背後のコンテナが作り直されたら nginx も再起動する（古い内部 IP を掴んだままになるのを防ぐ）
+    depends_on:
+      backend: { condition: service_started, restart: true }
+      web: { condition: service_started, restart: true }
+      admin: { condition: service_started, restart: true }
+    ports:
+      # 127.0.0.1 のみに公開（LAN/インターネットからは直接見えない）
+      - "127.0.0.1:8080:80"
+      - "127.0.0.1:8081:81"
+    volumes:
+      - ./nginx/gateway.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/proxy_common.inc:/etc/nginx/conf.d/proxy_common.inc:ro
+      - ./nginx/uploads.inc:/etc/nginx/conf.d/uploads.inc:ro
+      - ./nginx/security_headers.inc:/etc/nginx/conf.d/security_headers.inc:ro
+      - ./nginx/stats_proxy.inc:/etc/nginx/conf.d/stats_proxy.inc:ro
+      - access_logs:/var/log/idobata
+
+  # 利用状況ダッシュボード。画面を閉じていても集計を続ける。8082 番はログイン不要なので、このPCからのみ。
+  # トンネル（cloudflared/config.yml）には載せないこと。外からは管理画面の「利用状況」（ログインが必要）で見る。
+  stats:
+    build: ./stats
+    restart: unless-stopped
+    depends_on: [mongo]
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/idea_discussion_db
+      TUNNEL_READY_URL: http://cloudflared:20241/ready
+    ports:
+      - "127.0.0.1:8082:8082"
+    volumes:
+      - access_logs:/logs
+      - stats_data:/data
+
+  # ---- インターネット公開用（scripts/publish.ps1 で起動、unpublish.ps1 で停止）----
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    profiles: ["public"]
+    restart: unless-stopped
+    depends_on: [gateway]
+    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
+    volumes:
+      - ./cloudflared/config.yml:/etc/cloudflared/config.yml:ro
+      - ${CLOUDFLARED_CREDENTIALS_FILE:-./cloudflared/credentials.json}:/etc/cloudflared/credentials.json:ro
+
+volumes:
+  mongo_data:
+  uploads:
+  chroma_data:
+  access_logs:
+  stats_data:

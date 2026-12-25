@@ -4,8 +4,8 @@ import PageLayout from "./components/layout/PageLayout";
 import { AuthProvider } from "./contexts/AuthContext";
 import { MockProvider } from "./contexts/MockContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import { usePageScroll } from "./hooks/usePageScroll"; // [tahashika]
 import About from "./pages/About";
-import CommentsPage from "./pages/CommentsPage";
 import DataPage from "./pages/DataPage";
 import HowTo from "./pages/HowTo";
 import MainPage from "./pages/MainPage";
@@ -16,6 +16,7 @@ import Themes from "./pages/Themes";
 import Top from "./pages/Top";
 
 function App() {
+  usePageScroll();
   return <Outlet />;
 }
 
@@ -87,14 +88,6 @@ export const router = createBrowserRouter([
         element: (
           <PageLayout>
             <QuestionDetail />
-          </PageLayout>
-        ),
-      },
-      {
-        path: "themes/:themeId/questions/:qId/comments",
-        element: (
-          <PageLayout>
-            <CommentsPage />
           </PageLayout>
         ),
       },

@@ -23,6 +23,7 @@ vi.mock("../../services/socketService.js", () => ({
 }));
 
 import mongoose from "mongoose";
+import { resetAccessControl } from "../../middleware/accessControl.js"; // [tahashika]
 import AdminUser from "../../models/AdminUser.js";
 import {
   DB_STARTUP_TIMEOUT,
@@ -40,7 +41,10 @@ const { default: app } = await import("../../app.js");
 
 beforeAll(startDb, DB_STARTUP_TIMEOUT);
 afterAll(stopDb);
-beforeEach(clearDb);
+beforeEach(async () => {
+  await clearDb();
+  resetAccessControl(); // [tahashika] 回数制限の記録をテストごとに消す
+});
 
 // beforeEach で作った管理者で、もう一度ログインしてトークンを得る
 async function loginAsAdminAgain() {
@@ -308,5 +312,44 @@ describe("MongoDB の演算子を含む入力は断る", () => {
       .query({ userId: "user-a" })
       .expect(200);
     expect(res.body.messages.length).toBeGreaterThan(0);
+  });
+});
+
+// [tahashika] 独自に足した管理用の API も、ログインしていないと使えない
+describe("独自の管理用 API", () => {
+  const id = "0123456789abcdef01234567";
+  it.each([
+    ["get", "/api/admin/access-settings"],
+    ["get", "/api/admin/ai-usage"],
+    ["put", "/api/admin/access-settings"],
+    ["get", "/api/admin/access-settings/errors"],
+    ["post", "/api/admin/access-settings/release"],
+    ["get", "/api/admin/ai-models"],
+    ["put", "/api/admin/ai-models"],
+    ["get", "/api/admin/ai-models/catalog"],
+    ["post", "/api/admin/ai-models/test"],
+    ["get", `/api/admin/questions/${id}`],
+    ["patch", `/api/admin/questions/${id}/${id}`],
+    ["get", "/api/admin/test-chat/defaults"],
+    ["post", "/api/admin/test-chat/reply"],
+    ["post", "/api/admin/test-chat/persona"],
+  ])("%s %s は 401", async (method, path) => {
+    await request(app)[method](path).expect(401);
+  });
+
+  it("ログインしていれば設定を保存できる", async () => {
+    const auth = await loginAsAdmin(app);
+    const { body } = await request(app)
+      .get("/api/admin/access-settings")
+      .set("Authorization", auth)
+      .expect(200);
+    const settings = body.settings ?? body;
+    await request(app)
+      .put("/api/admin/access-settings")
+      .set("Authorization", auth)
+      .send({ ...settings, searchIndex: false })
+      .expect(200);
+    const res = await request(app).get("/api/search-visibility");
+    expect(res.headers["x-robots-tag"]).toMatch(/noindex/);
   });
 });

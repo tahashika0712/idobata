@@ -1,0 +1,11 @@
+# Cloudflare Tunnel の設定の雛形。config.yml という名前でコピーし、トンネルの ID とドメインを書き換える
+# config.yml と credentials.json は Git 管理外
+tunnel: 00000000-0000-0000-0000-000000000000
+credentials-file: /etc/cloudflared/credentials.json
+
+ingress:
+  - hostname: idobata.example.com
+    service: http://gateway:80
+  - hostname: idobata-admin.example.com
+    service: http://gateway:81
+  - service: http_status:404

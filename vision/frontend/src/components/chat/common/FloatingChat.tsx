@@ -19,6 +19,69 @@ export interface FloatingChatRef {
   updateStreamingMessage: (id: string, content: string) => void;
   endStreamingMessage: (id: string) => void;
   clearMessages: () => void;
+  open: () => void; // [tahashika]
+}
+
+// [tahashika] PC 表示のチャット欄（画面右に固定）の位置を決める。
+// 上流はチャット欄を z-0 で画面下端まで伸ばしていたため、縦の狭い画面でページ末尾のフッター（z-20）が
+// 見えると、チャット欄の下部（入力欄）がフッターの下に隠れて入力できなくなっていた。
+// そこで上端をヘッダーの下端、下端をフッターの上端（フッターが画面外なら画面の下端）に合わせる。
+// 本文の残りが最低限の高さより短くなったら、高さを保ったまま、本文と一緒に上へ流す（ヘッダーの下に隠れていく）。
+// フッターには重ねない。
+const DESKTOP_CHAT_MIN_HEIGHT = 360;
+
+function useDesktopChatBounds(enabled: boolean) {
+  const [bounds, setBounds] = useState({ top: 75, bottom: 0 });
+
+  useEffect(() => {
+    if (!enabled) return;
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
+      const viewportHeight = window.innerHeight;
+      const header = document.querySelector("header");
+      const footer = document.querySelector("footer");
+      const headerBottom = header
+        ? Math.max(0, Math.round(header.getBoundingClientRect().bottom))
+        : 75;
+      const footerTop = footer
+        ? footer.getBoundingClientRect().top
+        : viewportHeight;
+      const minHeight = Math.min(
+        DESKTOP_CHAT_MIN_HEIGHT,
+        Math.max(0, viewportHeight - headerBottom)
+      );
+      const bottom = Math.max(0, Math.round(viewportHeight - footerTop));
+      const top = Math.min(headerBottom, viewportHeight - bottom - minHeight);
+      setBounds((prev) =>
+        prev.top === top && prev.bottom === bottom ? prev : { top, bottom }
+      );
+    };
+
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    // ページの内容が読み込まれて長さが変わったとき（スクロールは起きない）にも計算し直す
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(schedule)
+        : null;
+    resizeObserver?.observe(document.body);
+
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      resizeObserver?.disconnect();
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [enabled]);
+
+  return bounds;
 }
 
 const FloatingChatInner = forwardRef<FloatingChatRef, FloatingChatProps>(
@@ -35,6 +98,7 @@ const FloatingChatInner = forwardRef<FloatingChatRef, FloatingChatProps>(
     const [isOpen, setIsOpen] = useState(false);
     const [hasUnread, setHasUnread] = useState(false);
     const isDesktop = useMediaQuery("(min-width: 1280px)");
+    const desktopBounds = useDesktopChatBounds(isDesktop);
 
     const {
       addMessage,
@@ -83,6 +147,7 @@ const FloatingChatInner = forwardRef<FloatingChatRef, FloatingChatProps>(
       updateStreamingMessage,
       endStreamingMessage,
       clearMessages,
+      open: handleOpen, // [tahashika]
     }));
 
     return (
@@ -101,10 +166,15 @@ const FloatingChatInner = forwardRef<FloatingChatRef, FloatingChatProps>(
           className={`
             ${
               isDesktop
-                ? "fixed top-[75px] right-0 bottom-0 w-[480px] border-l border-b border-neutral-200 bg-white z-0 overflow-hidden"
+                ? "fixed right-0 w-[480px] border-l border-b border-neutral-200 bg-white z-30 overflow-hidden"
                 : ""
             }
           `}
+          style={
+            isDesktop
+              ? { top: desktopBounds.top, bottom: desktopBounds.bottom }
+              : undefined
+          }
         >
           {(isDesktop || isOpen) && (
             <ChatSheet

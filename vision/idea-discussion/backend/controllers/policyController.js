@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import PolicyDraft from "../models/PolicyDraft.js";
 import SharpQuestion from "../models/SharpQuestion.js";
+import { visibleOnly } from "../models/questionVisibility.js"; // [tahashika]
 
 export const getPolicyDraftsByTheme = async (req, res) => {
   const { themeId } = req.params;
@@ -10,7 +11,7 @@ export const getPolicyDraftsByTheme = async (req, res) => {
   }
 
   try {
-    const questions = await SharpQuestion.find({ themeId });
+    const questions = await SharpQuestion.find({ themeId, ...visibleOnly });
     const questionIds = questions.map((q) => q._id);
 
     const drafts = await PolicyDraft.find({ questionId: { $in: questionIds } })

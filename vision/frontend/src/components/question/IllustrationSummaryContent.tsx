@@ -1,4 +1,6 @@
 import { ReactNode } from "react";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
+import FittedHtmlFrame from "./FittedHtmlFrame";
 
 interface IllustrationSummaryContentProps {
   visualReport?: string | null;
@@ -11,6 +13,9 @@ const IllustrationSummaryContent = ({
   visualReport,
   questionDetail,
 }: IllustrationSummaryContentProps): ReactNode => {
+  // [tahashika] スマホではカードの幅いっぱいに広げる。ただし折りたたみ端末を開いたときやタブレットで
+  // 大きくなりすぎないよう、上限（約 500px 幅）で止めて中央に置く。PC は元の大きさのまま
+  const canEnlarge = useMediaQuery("(max-width: 639px), (pointer: coarse)");
   // HTMLコンテンツかどうかをチェック
   if (visualReport && typeof visualReport === "string") {
     // HTMLコンテンツの場合
@@ -20,11 +25,10 @@ const IllustrationSummaryContent = ({
     ) {
       return (
         <div className="w-full h-[600px] md:h-[800px]">
-          <iframe
-            srcDoc={visualReport}
-            className="w-full h-full border-0 rounded-2xl"
+          <FittedHtmlFrame
+            html={visualReport}
             title="イラスト要約"
-            sandbox="allow-same-origin"
+            maxZoom={canEnlarge ? 1.3 : 1}
           />
         </div>
       );

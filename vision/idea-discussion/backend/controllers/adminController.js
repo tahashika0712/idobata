@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Problem from "../models/Problem.js";
 import Solution from "../models/Solution.js";
+import { withQuestionGeneration } from "../services/generationStatus.js"; // [tahashika]
 import { generateSharpQuestions } from "../workers/questionGenerator.js";
 
 // Controller to trigger the sharp question generation process
@@ -84,18 +85,23 @@ const triggerQuestionGenerationByTheme = async (req, res) => {
     `[AdminController] Received request to generate sharp questions for theme ${themeId}`
   );
   try {
-    await generateSharpQuestions(themeId);
-
-    res.status(202).json({
-      message: "Sharp question generation process started successfully.",
-    });
+    // [tahashika] 作り終わるまで待って結果を返す。二重に押されても 1 回だけ作る
+    const result = await withQuestionGeneration(themeId, () =>
+      generateSharpQuestions(themeId)
+    );
+    if (!result) {
+      return res
+        .status(409)
+        .json({ message: "論点を作成中です。終わるまでお待ちください。" });
+    }
+    res.status(200).json(result);
   } catch (error) {
     console.error(
       `[AdminController] Error triggering question generation for theme ${themeId}:`,
       error
     );
     res.status(500).json({
-      message: "Failed to start sharp question generation process for theme",
+      message: `論点を作れませんでした。今の論点はそのままです。（${error.message}）`, // [tahashika]
       error: error.message,
     });
   }

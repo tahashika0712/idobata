@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>いどばた 利用状況</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23257de0'/%3E%3Cpath d='M9 24v-7M16 24V8M23 24V13' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>いどばた 利用状況</h1>
+  <span id="tunnel" class="pill"></span>
+  <span id="updated" class="muted" role="status"></span>
+</header>
+<p id="alert" class="alert" role="alert" hidden></p>
+
+<section aria-labelledby="h-live">
+  <h2 id="h-live">リアルタイム</h2>
+  <div class="live">
+    <div class="card hero">
+      <div class="label">いま使っている人</div>
+      <div class="big" id="active">–</div>
+      <div class="muted">直近5分に操作した人数</div>
+      <dl>
+        <div><dt>直近1時間の訪問者</dt><dd id="visitorsHour">–</dd></div>
+        <div><dt>直近1時間のチャット送信</dt><dd id="chatsHour">–</dd></div>
+      </dl>
+    </div>
+    <div class="card">
+      <div class="label">ページ表示（直近30分・1分ごと）<b id="views30"></b></div>
+      <div class="chart" id="c-live"></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-period" id="period">
+  <div class="row">
+    <h2 id="h-period">統計</h2>
+    <div class="tabs" role="group" aria-label="期間">
+      <button data-range="day">1日</button>
+      <button data-range="week">1週間</button>
+      <button data-range="month">1か月</button>
+    </div>
+    <span class="muted" id="span"></span>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div class="charts">
+    <div class="card"><div class="label">訪問者</div><div class="chart" id="c-visitors"></div></div>
+    <div class="card"><div class="label">ページ表示</div><div class="chart" id="c-views"></div></div>
+    <div class="card"><div class="label">チャット送信</div><div class="chart" id="c-chats"></div></div>
+  </div>
+  <div class="card">
+    <div class="label">よく見られているページ</div>
+    <table id="pages"><thead><tr><th>ページ</th><th class="n">表示</th><th class="n">人数</th></tr></thead><tbody></tbody></table>
+  </div>
+  <details class="card"><summary>数字を表で見る</summary>
+    <table id="table"><thead><tr><th>日時</th><th class="n">訪問者</th><th class="n">ページ表示</th><th class="n">チャット送信</th></tr></thead><tbody></tbody></table>
+  </details>
+</section>
+
+<section aria-labelledby="h-all">
+  <h2 id="h-all">これまでの累計</h2>
+  <div class="tiles" id="overall"></div>
+  <p class="muted">累計はいどばたのデータベースの件数で、動作テストの分も含みます。</p>
+</section>
+
+<footer class="muted">
+  <p><span id="since"></span>人数は端末（ブラウザ）ごとに数えます。ページ表示はトップ・テーマ・論点の3種類です。</p>
+  <p>管理画面、このPCからの直接アクセス（localhost）、検索エンジンなどのボットは「リアルタイム」と「統計」に含みません。自分のスマホなどから公開URLを開いた分は含みます。数えたくないときは、管理画面の「サイトを確認」から開いてください（そのブラウザは24時間数えません）。</p>
+</footer>
+<div id="tip" hidden></div>
+<script src="app.js" type="module"></script>
+</body>
+</html>

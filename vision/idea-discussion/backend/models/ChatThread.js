@@ -1,5 +1,16 @@
 import mongoose from "mongoose";
 
+// [tahashika] 「寄せられた意見」への反応で始めた発言の、起点の意見（services/opinionOrigin.js）
+const originSchema = new mongoose.Schema(
+  {
+    type: { type: String, enum: ["problem", "solution"], required: true },
+    id: { type: mongoose.Schema.Types.ObjectId, required: true },
+    reaction: { type: String, enum: ["agree", "differ"], required: true },
+    statement: { type: String, required: true },
+  },
+  { _id: false }
+);
+
 const messageSchema = new mongoose.Schema(
   {
     role: {
@@ -15,6 +26,7 @@ const messageSchema = new mongoose.Schema(
       type: Date,
       default: Date.now,
     },
+    origin: { type: originSchema, required: false }, // [tahashika]
   },
   { _id: false }
 ); // Don't create separate _id for subdocuments

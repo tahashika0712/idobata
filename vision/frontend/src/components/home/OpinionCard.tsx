@@ -5,6 +5,7 @@ interface OpinionCardProps {
   id: string | number;
   type: "problem" | "solution";
   text: string;
+  emoji?: string; // [tahashika]
   authorName: string;
   authorAvatar?: string;
   questionTagline: string;
@@ -13,6 +14,7 @@ interface OpinionCardProps {
 
 const OpinionCard = ({
   text,
+  emoji,
   authorName,
   authorAvatar,
   questionTagline,
@@ -43,7 +45,18 @@ const OpinionCard = ({
   return (
     <Card className="h-full pt-4 px-4 pb-0 border border-gray-200 rounded-lg bg-white overflow-hidden flex flex-col">
       <div className="flex-1 flex flex-col">
-        <p className="text-sm text-gray-700 leading-relaxed flex-1">{text}</p>
+        <p className="text-sm text-gray-700 leading-relaxed flex-1">
+          {/* [tahashika] 内容に合う絵文字。文字を回り込ませる */}
+          {emoji && (
+            <span
+              aria-hidden="true"
+              className="float-right ml-2 mb-1 text-4xl leading-none opacity-70 select-none"
+            >
+              {emoji}
+            </span>
+          )}
+          {text}
+        </p>
 
         <div className="flex items-center gap-3 text-gray-600 mt-2">
           <div className="flex items-center gap-2 py-2">

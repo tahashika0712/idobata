@@ -1,0 +1,20 @@
+# いどばたビジョンのフロントエンド（ユーザー画面 / 管理画面）を静的ビルドして nginx で配信する
+# APP_DIR: vision/frontend または vision/admin
+FROM node:24-slim AS build
+ARG APP_DIR
+WORKDIR /src
+COPY ${APP_DIR}/ ./
+RUN npm install
+# API は同一オリジン（/api, /socket.io）で受けるため、ベースURLは空にする
+ARG VITE_API_BASE_URL=""
+ARG VITE_ALLOW_DELETE_THEME="false"
+ARG VITE_PUBLIC_SITE_URL=""
+ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
+ENV VITE_ALLOW_DELETE_THEME=${VITE_ALLOW_DELETE_THEME}
+ENV VITE_PUBLIC_SITE_URL=${VITE_PUBLIC_SITE_URL}
+RUN npx vite build
+
+FROM nginx:1.27-alpine
+COPY --from=build /src/dist /usr/share/nginx/html
+COPY deploy/tahashika/nginx/spa.conf /etc/nginx/conf.d/default.conf
+EXPOSE 80

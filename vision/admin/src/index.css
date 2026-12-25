@@ -77,3 +77,48 @@
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 }
+
+/* [tahashika] スマホでは表を 1 件ずつ縦に並べる。見出しは各 td の data-label から出す */
+@media (max-width: 767px) {
+  .stack-table,
+  .stack-table tbody,
+  .stack-table tr,
+  .stack-table td {
+    display: block;
+    min-width: 0;
+  }
+  .stack-table thead,
+  .stack-table td.stack-skip {
+    display: none;
+  }
+  .stack-table tr {
+    padding: 0.75rem 0;
+  }
+  .stack-table td {
+    padding: 0.25rem 0;
+    border: 0;
+    white-space: normal;
+    text-align: left;
+  }
+  .stack-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.75rem;
+    color: hsl(var(--muted-foreground));
+  }
+  /* 説明の下に、入力欄を 2 つ横に並べる行 */
+  .stack-table tr.stack-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 0.75rem;
+  }
+  .stack-table tr.stack-pair > td:first-child {
+    grid-column: 1 / -1;
+  }
+  /* 16px 未満だと、iPhone では入力欄に触れたときに画面が拡大される */
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}

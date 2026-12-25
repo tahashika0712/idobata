@@ -6,6 +6,7 @@ export interface Theme {
   isActive: boolean;
   customPrompt?: string;
   disableNewComment?: boolean;
+  emoji?: string | null; // [tahashika]
   createdAt?: string;
   updatedAt?: string;
 }
@@ -17,6 +18,7 @@ export interface CreateThemePayload {
   isActive?: boolean;
   customPrompt?: string;
   disableNewComment?: boolean;
+  emoji?: string | null; // [tahashika]
 }
 
 export interface UpdateThemePayload {
@@ -26,6 +28,7 @@ export interface UpdateThemePayload {
   isActive?: boolean;
   customPrompt?: string;
   disableNewComment?: boolean;
+  emoji?: string | null; // [tahashika]
 }
 
 export interface User {
@@ -131,6 +134,32 @@ export interface Question {
   tags?: string[];
   createdAt: string;
   updatedAt: string;
+}
+
+// [tahashika] 管理画面「重要論点」の状態
+export type ReportType = "visual" | "debate" | "report";
+
+export interface ReportStatus {
+  createdAt: string | null;
+  newItems: number;
+  running: boolean;
+  failed: boolean;
+}
+
+export interface AdminQuestion {
+  _id: string;
+  questionText: string;
+  tagLine?: string;
+  createdAt: string;
+  hiddenAt: string | null;
+  opinions: number;
+  linking: { done: number; total: number | null } | null;
+  reports: Record<ReportType, ReportStatus>;
+}
+
+export interface AdminQuestionList {
+  generating: boolean;
+  questions: AdminQuestion[];
 }
 
 export interface Problem {

@@ -133,7 +133,9 @@ Please provide the output as a JSON object with "title" and "content" keys. The 
     ];
 
     console.log("[DigestGenerator] Calling LLM to generate digest draft...");
-    const llmResponse = await callLLM(messages, true, PRO_LLM_MODEL); // Request JSON output with specific model
+    const llmResponse = await callLLM(messages, true, PRO_LLM_MODEL, {
+      purpose: "digest", // [tahashika] 費用の記録用
+    }); // Request JSON output with specific model
 
     if (
       !llmResponse ||

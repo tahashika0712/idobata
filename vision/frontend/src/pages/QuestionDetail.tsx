@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { FloatingChat, type FloatingChatRef } from "../components/chat";
 import BreadcrumbView from "../components/common/BreadcrumbView";
+import AttentionBox from "../components/question/AttentionBox"; // [tahashika]
 import DebatePointsContent from "../components/question/DebatePointsContent";
 import IllustrationReportCard from "../components/question/IllustrationReportCard";
 import IllustrationSummaryContent from "../components/question/IllustrationSummaryContent";
@@ -10,6 +11,7 @@ import OpinionSummaryContent from "../components/question/OpinionSummaryContent"
 import OtherOpinionCard from "../components/question/OtherOpinionCard";
 import ReportCard from "../components/question/ReportCard";
 import ThemePromptSection from "../components/question/ThemePromptSection";
+import { DownloadButton } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
 import { useQuestionDetail } from "../hooks/useQuestionDetail";
 import { useThemeDetail } from "../hooks/useThemeDetail";
@@ -17,12 +19,26 @@ import { QuestionChatManager } from "../services/chatManagers/QuestionChatManage
 import { socketClient } from "../services/socket/socketClient";
 import type { NewExtractionEvent } from "../services/socket/socketClient";
 import { ExtendedExtractionData, MessageType } from "../types";
+import {
+  type PrintSection,
+  downloadReportJson,
+  downloadVisualReport,
+  downloadVisualReportHtml,
+  openPrintWindow,
+  printSections,
+  renderVisualReportPng,
+} from "../utils/tahashika/reportDownload";
+import { debateToJson, opinionToJson } from "../utils/tahashika/reportJson";
 
 const QuestionDetail = () => {
   const { themeId, qId } = useParams<{ themeId: string; qId: string }>();
   const { user } = useAuth();
   const chatRef = useRef<FloatingChatRef>(null);
   const [isOpinionsExpanded, setIsOpinionsExpanded] = useState(false);
+  // [tahashika] レポートのダウンロード（上流はボタンだけで処理が無かった）
+  const debateContentRef = useRef<HTMLDivElement>(null);
+  const opinionContentRef = useRef<HTMLDivElement>(null);
+  const [downloading, setDownloading] = useState<null | "image" | "all">(null);
   const [chatManager, setChatManager] = useState<QuestionChatManager | null>(
     null
   );
@@ -225,6 +241,73 @@ const QuestionDetail = () => {
       },
     ];
 
+    // [tahashika] レポートのダウンロード
+    const reportTitle = questionDetail?.question?.questionText || "レポート";
+    const debateAvailable = !!questionDetail?.debateData;
+    const opinionAvailable =
+      !!questionDetail?.reportExample &&
+      (questionDetail?.reportExample?.issues?.length ?? 0) > 0;
+    const visualReportHtml =
+      typeof questionDetail?.visualReport === "string"
+        ? questionDetail.visualReport
+        : null;
+    const hasAnyReport =
+      debateAvailable || opinionAvailable || !!visualReportHtml;
+
+    const handlePrintOne = (heading: string, el: HTMLElement | null) => {
+      if (!el) return;
+      printSections(
+        `${reportTitle}（${heading}）`,
+        [{ heading, html: el.innerHTML }],
+        openPrintWindow()
+      );
+    };
+
+    const handleDownloadImage = async () => {
+      if (!visualReportHtml || downloading) return;
+      setDownloading("image");
+      try {
+        await downloadVisualReport(visualReportHtml, reportTitle);
+      } finally {
+        setDownloading(null);
+      }
+    };
+
+    const handleDownloadAll = async () => {
+      if (downloading) return;
+      const win = openPrintWindow(); // クリック直後に開かないとポップアップがブロックされる
+      setDownloading("all");
+      try {
+        const sections: PrintSection[] = [];
+        if (debateAvailable && debateContentRef.current) {
+          sections.push({
+            heading: "意見の共通点と違い",
+            html: debateContentRef.current.innerHTML,
+          });
+        }
+        if (opinionAvailable && opinionContentRef.current) {
+          sections.push({
+            heading: "意見まとめ",
+            html: opinionContentRef.current.innerHTML,
+          });
+        }
+        if (visualReportHtml) {
+          try {
+            const png = await renderVisualReportPng(visualReportHtml);
+            sections.push({
+              heading: "イラスト要約",
+              html: `<img src="${png}" alt="イラスト要約">`,
+            });
+          } catch (e) {
+            console.error("[download] イラスト要約の画像化に失敗", e);
+          }
+        }
+        printSections(reportTitle, sections, win);
+      } finally {
+        setDownloading(null);
+      }
+    };
+
     return (
       <>
         <div className="xl:mr-[480px]">
@@ -264,7 +347,7 @@ const QuestionDetail = () => {
                   </div>
                   <div className="flex items-center justify-center gap-1 px-0 py-0">
                     <span className="text-xs text-green-500 font-normal leading-8 tracking-wide">
-                      対策
+                      解決策
                     </span>
                     <span className="text-xl font-bold text-gray-800 leading-8 tracking-wide">
                       {opinions.solutions.length}
@@ -275,27 +358,19 @@ const QuestionDetail = () => {
             </div>
 
             {(() => {
-              // 課題と対策を統合して新しい順に並べる
+              // 課題と解決策を統合して新しい順に並べる
               const allOpinions = [
-                ...opinions.issues.map((issue, index) => ({
+                ...opinions.issues.map((issue) => ({
                   id: issue.id,
                   text: issue.text,
                   type: "課題" as const,
                   relevance: issue.relevance,
-                  userName: `ユーザー${index + 1}`,
-                  userIconColor: ["red", "blue", "yellow", "green"][
-                    index % 4
-                  ] as "red" | "blue" | "yellow" | "green",
                 })),
-                ...opinions.solutions.map((solution, index) => ({
+                ...opinions.solutions.map((solution) => ({
                   id: solution.id,
                   text: solution.text,
-                  type: "対策" as const,
+                  type: "解決策" as const,
                   relevance: solution.relevance,
-                  userName: `ユーザー${index + opinions.issues.length + 1}`,
-                  userIconColor: ["red", "blue", "yellow", "green"][
-                    (index + opinions.issues.length) % 4
-                  ] as "red" | "blue" | "yellow" | "green",
                 })),
               ];
 
@@ -310,13 +385,12 @@ const QuestionDetail = () => {
                     className={`bg-gray-100 rounded-xl p-3 relative ${isOpinionsExpanded ? "" : "max-h-[200px] overflow-hidden"}`}
                   >
                     <div className="flex flex-col md:flex-row md:flex-wrap gap-4 pt-3">
-                      {displayedOpinions.map((opinion) => (
+                      {displayedOpinions.map((opinion, index) => (
                         <OtherOpinionCard
                           key={opinion.id}
                           text={opinion.text}
-                          userName={opinion.userName}
+                          label={`意見${index + 1}`} // [tahashika] 人数と誤解されないよう「ユーザー」にしない
                           type={opinion.type}
-                          userIconColor={opinion.userIconColor}
                         />
                       ))}
                     </div>
@@ -366,41 +440,87 @@ const QuestionDetail = () => {
                     生成されたレポート
                   </h2>
                 </div>
+                <DownloadButton
+                  onClick={handleDownloadAll}
+                  disabled={!hasAnyReport || downloading !== null}
+                >
+                  {downloading === "all" ? "準備中…" : "すべてダウンロード"}
+                </DownloadButton>
               </div>
             </div>
 
-            {/* 論点まとめカード */}
+            {/* 意見の共通点と違いカード */}
             <ReportCard
-              title="論点まとめ"
+              title="意見の共通点と違い"
+              downloadButtonText="PDFダウンロード"
+              onDownload={() =>
+                handlePrintOne("意見の共通点と違い", debateContentRef.current)
+              }
+              onDownloadJson={() =>
+                questionDetail?.debateData &&
+                downloadReportJson(
+                  debateToJson(questionDetail.debateData),
+                  reportTitle,
+                  "意見の共通点と違い"
+                )
+              }
               isEmpty={!questionDetail?.debateData}
-              emptyDescription="多くの対話が集まると、論点をまとめたレポートが表示されるようになります。"
+              emptyDescription="多くの対話が集まると、意見の共通点と違いをまとめたレポートが表示されるようになります。"
             >
-              <DebatePointsContent debateData={questionDetail?.debateData} />
+              <div ref={debateContentRef}>
+                <DebatePointsContent debateData={questionDetail?.debateData} />
+              </div>
             </ReportCard>
 
             {/* 意見まとめカード */}
             <ReportCard
               title="意見まとめ"
+              downloadButtonText="PDFダウンロード"
+              onDownload={() =>
+                handlePrintOne("意見まとめ", opinionContentRef.current)
+              }
+              onDownloadJson={() =>
+                questionDetail?.reportExample &&
+                downloadReportJson(
+                  opinionToJson(questionDetail.reportExample),
+                  reportTitle,
+                  "意見まとめ"
+                )
+              }
               isEmpty={
                 !questionDetail?.reportExample ||
                 questionDetail?.reportExample?.issues?.length === 0
               }
               emptyDescription="多くの対話が集まると、意見をまとめたレポートが表示されるようになります。"
             >
-              <OpinionSummaryContent
-                reportExample={
-                  questionDetail?.reportExample ?? {
-                    introduction:
-                      "レポート例はまだ作成されていません。より多くの意見が集まるとレポート例が表示されるようになります。",
-                    issues: [],
+              <div ref={opinionContentRef}>
+                <OpinionSummaryContent
+                  reportExample={
+                    questionDetail?.reportExample ?? {
+                      introduction:
+                        "レポート例はまだ作成されていません。より多くの意見が集まるとレポート例が表示されるようになります。",
+                      issues: [],
+                    }
                   }
-                }
-              />
+                />
+              </div>
             </ReportCard>
 
             {/* イラスト要約カード */}
             <IllustrationReportCard
               title="イラスト要約"
+              downloadButtonText={
+                downloading === "image" ? "準備中…" : "画像ダウンロード"
+              }
+              onDownload={handleDownloadImage}
+              onDownloadHtml={() =>
+                visualReportHtml &&
+                downloadVisualReportHtml(visualReportHtml, reportTitle)
+              }
+              viewerHtml={
+                visualReportHtml?.includes("<html") ? visualReportHtml : null
+              }
+              downloadDisabled={downloading !== null}
               isEmpty={!questionDetail?.visualReport}
               emptyDescription="多くの対話が集まると、意見をまとめたイラストが表示されるようになります。"
             >
@@ -409,6 +529,9 @@ const QuestionDetail = () => {
                 questionDetail={questionDetail}
               />
             </IllustrationReportCard>
+
+            {/* [tahashika] 読み終えた人に押してもらうので、レポートの一番下に置く */}
+            {hasAnyReport && qId && <AttentionBox questionId={qId} />}
           </div>
         </div>
         <FloatingChat

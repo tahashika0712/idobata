@@ -55,6 +55,7 @@ const Themes = () => {
                 id={theme._id}
                 title={theme.title}
                 description={theme.description || ""}
+                emoji={theme.emoji}
                 keyQuestionCount={theme.keyQuestionCount || 0}
                 commentCount={theme.commentCount || 0}
               />

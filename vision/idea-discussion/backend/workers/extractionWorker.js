@@ -3,6 +3,11 @@ import ImportedItem from "../models/ImportedItem.js"; // For import source
 import Problem from "../models/Problem.js";
 import Solution from "../models/Solution.js";
 import { callLLM } from "../services/llmService.js";
+import { EMOJI_RULES, readEmoji } from "../services/opinionEmoji.js"; // [tahashika]
+import {
+  buildExtractionNote,
+  findActiveOrigin,
+} from "../services/opinionOrigin.js"; // [tahashika]
 import { emitNewExtraction } from "../services/socketService.js"; // Import socket service
 import { linkItemToQuestions } from "./linkingWorker.js"; // Assume this function exists and works
 
@@ -48,13 +53,19 @@ function buildExtractionPrompt(sourceType, data) {
             .join("\n")
         : "None";
 
+    // [tahashika] 他の人の意見への反応で始まった対話なら、その意見を抽出しないよう伝える
+    const activeOrigin = findActiveOrigin(messages);
+    const originNote = activeOrigin
+      ? `\n${buildExtractionNote(activeOrigin)}`
+      : "";
+
     // Construct the prompt for chat
     prompt = `
 Conversation History:
 ---
 ${history}
 ---
-
+${originNote}
 Existing Extracted Problems (for context, focus on user turns below for *new* problems):
 ---
 ${existingProblemSummary}
@@ -118,15 +129,17 @@ Rules:
 - Refer to existing items by their provided IDs when suggesting updates.
 - **重要**: 情報が不足している場合は、無理に問題や解決策を生成しないでください。良質なstatementを作成するための十分な情報がない場合は、空の配列を返してください。不確かな推測や曖昧な表現は避け、明確に表現できる場合のみ抽出してください。
 
+${EMOJI_RULES}
+
 Output Format: Respond ONLY in JSON format with the following structure:
 {
   "additions": [
-    { "type": "problem", "statement": "課題の説明..." },
-    { "type": "solution", "statement": "具体的な解決策..." }
+    { "type": "problem", "statement": "課題の説明...", "emoji": "🚌" },
+    { "type": "solution", "statement": "具体的な解決策...", "emoji": "🚌" }
   ],
   "updates": [
-    { "id": "existing_problem_id", "type": "problem", "statement": "更新された課題の説明..." },
-    { "id": "existing_solution_id", "type": "solution", "statement": "更新された解決策..." }
+    { "id": "existing_problem_id", "type": "problem", "statement": "更新された課題の説明...", "emoji": "🚌" },
+    { "id": "existing_solution_id", "type": "solution", "statement": "更新された解決策...", "emoji": "🚌" }
   ]
 }
 `;
@@ -188,11 +201,13 @@ Rules:
 - If no problems or solutions are found, return an empty array for "additions".
 - **重要**: 情報が不足している場合は、無理に問題や解決策を生成しないでください。良質なstatementを作成するための十分な情報がない場合は、空の配列を返してください。不確かな推測や曖昧な表現は避け、明確に表現できる場合のみ抽出してください。
 
+${EMOJI_RULES}
+
 Output Format: Respond ONLY in JSON format with the following structure:
 {
   "additions": [
-    { "type": "problem", "statement": "課題の説明...(課題とコメントの背景の二文構成で記述する)" },
-    { "type": "solution", "statement": "具体的な解決策...(解決策とコメントの背景の二文構成で記述する)" }
+    { "type": "problem", "statement": "課題の説明...(課題とコメントの背景の二文構成で記述する)", "emoji": "🚌" },
+    { "type": "solution", "statement": "具体的な解決策...(解決策とコメントの背景の二文構成で記述する)", "emoji": "🚌" }
   ]
 }
 `;
@@ -214,6 +229,7 @@ async function saveAndLinkItem(
   if (itemData.type === "problem") {
     const newProblem = new Problem({
       statement: itemData.statement,
+      emoji: readEmoji(itemData.emoji), // [tahashika]
       sourceOriginId: sourceOriginId,
       sourceType: sourceType,
       sourceMetadata: sourceMetadata || {},
@@ -227,6 +243,7 @@ async function saveAndLinkItem(
   } else if (itemData.type === "solution") {
     const newSolution = new Solution({
       statement: itemData.statement,
+      emoji: readEmoji(itemData.emoji), // [tahashika]
       sourceOriginId: sourceOriginId,
       sourceType: sourceType,
       sourceMetadata: sourceMetadata || {},
@@ -362,10 +379,22 @@ async function processExtraction(job) {
           );
           continue;
         }
+        // [tahashika] 書き換えてよいのは、この対話から抽出した意見だけ（他の人の意見は変えない）
+        if (
+          ![...existingProblemIds, ...existingSolutionIds].some(
+            (id) => String(id) === String(item.id)
+          )
+        ) {
+          console.warn(
+            `[ExtractionWorker] Skipped update of ${item.id}: not extracted from chat ${sourceOriginId}`
+          );
+          continue;
+        }
         const updateData = { ...item };
         updateData.id = undefined;
         updateData.type = undefined;
         updateData.version = undefined; // Let $inc handle version
+        updateData.emoji = readEmoji(item.emoji) ?? undefined; // [tahashika] 不正なら今の絵文字を残す
 
         let Model;
         if (item.type === "problem") Model = Problem;

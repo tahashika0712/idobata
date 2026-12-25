@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import type { FC } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import ThemeForm from "../components/theme/ThemeForm";
+import ThemePublicUrl from "../components/theme/ThemePublicUrl"; // [tahashika]
+import ThemeTestChat from "../components/theme/ThemeTestChat"; // [tahashika]
 import { apiClient } from "../services/api/apiClient";
 import type { Theme } from "../services/api/types";
 
@@ -57,11 +59,21 @@ const ThemeEdit: FC = () => {
   return (
     <div>
       <h1 className="text-2xl font-bold mb-6">テーマ編集: {theme.title}</h1>
+      <ThemePublicUrl themeId={theme._id} isActive={theme.isActive} />
       <ThemeForm theme={theme} isEdit />
+      {/* [tahashika] プロンプトのテスト（保存しない） */}
+      <ThemeTestChat
+        themeId={theme._id}
+        themeTitle={theme.title}
+        savedPrompt={theme.customPrompt || ""}
+        onPromptSaved={(customPrompt) =>
+          setTheme((t) => (t ? { ...t, customPrompt } : t))
+        }
+      />
 
       <div className="mt-8 border-t pt-6">
         <h2 className="text-xl font-bold mb-4">埋め込み機能</h2>
-        <div className="flex space-x-4">
+        <div className="flex flex-wrap gap-3">
           <Link
             to={`/themes/${theme._id}/embeddings`}
             className="px-4 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90"

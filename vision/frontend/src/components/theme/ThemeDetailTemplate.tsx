@@ -5,7 +5,9 @@ import {
   useRef,
   useState,
 } from "react";
+import type { OpinionOrigin } from "../../lib/tahashika/opinionReaction"; // [tahashika]
 import { apiClient } from "../../services/api/apiClient";
+import { chatSendErrorText } from "../../services/api/apiError"; // [tahashika]
 import { MessageType } from "../../types";
 import { userIdManager } from "../../utils/userIdManager";
 import { FloatingChat, type FloatingChatRef } from "../chat";
@@ -25,6 +27,7 @@ interface ThemeDetailTemplateProps {
     id: number | string;
     question: string;
     tagLine?: string;
+    emoji?: string;
     tags?: string[];
     voteCount: number;
     issueCount: number;
@@ -33,13 +36,20 @@ interface ThemeDetailTemplateProps {
   issues: {
     id: number | string;
     text: string;
+    emoji?: string;
+    isMine?: boolean;
   }[];
   solutions: {
     id: number | string;
     text: string;
+    emoji?: string;
+    isMine?: boolean;
   }[];
   disabled?: boolean;
   onSendMessage?: (message: string) => void;
+  // [tahashika] 意見への反応。text は起点の意見の文
+  onReact?: (origin: OpinionOrigin, text: string) => void;
+  isReacting?: boolean;
 }
 
 const ThemeDetailTemplate = forwardRef<
@@ -47,7 +57,16 @@ const ThemeDetailTemplate = forwardRef<
   ThemeDetailTemplateProps
 >(
   (
-    { theme, keyQuestions, issues, solutions, disabled = false, onSendMessage },
+    {
+      theme,
+      keyQuestions,
+      issues,
+      solutions,
+      disabled = false,
+      onSendMessage,
+      onReact,
+      isReacting = false,
+    },
     ref
   ) => {
     const [activeTab, setActiveTab] = useState<"issues" | "solutions">(
@@ -75,6 +94,7 @@ const ThemeDetailTemplate = forwardRef<
       clearMessages: () => {
         chatRef.current?.clearMessages();
       },
+      open: () => chatRef.current?.open(), // [tahashika]
     }));
 
     const handleSendMessageInternal = async (message: string) => {
@@ -97,7 +117,7 @@ const ThemeDetailTemplate = forwardRef<
       if (result.isErr()) {
         console.error("Failed to send message:", result.error);
         chatRef.current?.addMessage(
-          `メッセージ送信エラー: ${result.error.message}`,
+          chatSendErrorText(result.error), // [tahashika] エラーコード付き
           "system"
         );
         return;
@@ -137,26 +157,30 @@ const ThemeDetailTemplate = forwardRef<
         {/* 上部のテキストセクション */}
         <div className="mb-8 space-y-2">
           <h2 className="text-2xl-bold text-zinc-800">
-            次のお題についてAIと対話しましょう
+            この内容についてAIと対話しましょう
           </h2>
           <p className="text-md text-zinc-800">
-            対話内容はAIによって自動要約されお題ごとのレポートにまとめられます。
+            対話内容はAIによって自動要約され論点ごとのレポートにまとめられます。
           </p>
         </div>
 
-        {/* お題カードセクション */}
+        {/* テーマのカード */}
         <div className="mb-8">
           <ThemeCard title={theme.title} description={theme.description} />
         </div>
 
         <div className="mb-8">
-          <SectionHeading title={`重要論点（${keyQuestions.length}件）`} />
+          <SectionHeading title={`論点（${keyQuestions.length}件）`} />
+          <p className="text-sm text-gray-600 mb-4">
+            寄せられた意見をもとに、このテーマの中で話し合いたいことを分けたものです。
+          </p>
           <div className="space-y-4">
             {keyQuestions.map((question) => (
               <KeyQuestionCard
                 key={question.id}
                 question={question.question}
                 tagLine={question.tagLine}
+                emoji={question.emoji}
                 tags={question.tags}
                 voteCount={question.voteCount}
                 issueCount={question.issueCount}
@@ -170,6 +194,9 @@ const ThemeDetailTemplate = forwardRef<
 
         <div className="mb-12">
           <SectionHeading title="寄せられた意見" />
+          <p className="text-sm text-gray-600 mb-4">
+            気になる意見のボタンを押すと、その意見についてAIと話せます。
+          </p>
 
           <div className="flex border-b border-border mb-4">
             <button
@@ -181,7 +208,7 @@ const ThemeDetailTemplate = forwardRef<
               onClick={() => setActiveTab("issues")}
               type="button"
             >
-              課題点 ({issues.length})
+              課題 ({issues.length})
             </button>
             <button
               className={`flex-1 py-2 px-4 text-base font-bold ${
@@ -199,13 +226,35 @@ const ThemeDetailTemplate = forwardRef<
           <div className="space-y-3">
             {activeTab === "issues"
               ? issues.map((issue) => (
-                  <CommentCard key={issue.id} text={issue.text} type="issue" />
+                  <CommentCard
+                    key={issue.id}
+                    text={issue.text}
+                    type="problem"
+                    emoji={issue.emoji}
+                    isMine={issue.isMine}
+                    disabled={disabled || isReacting}
+                    onReact={(reaction) =>
+                      onReact?.(
+                        { type: "problem", id: String(issue.id), reaction },
+                        issue.text
+                      )
+                    }
+                  />
                 ))
               : solutions.map((solution) => (
                   <CommentCard
                     key={solution.id}
                     text={solution.text}
                     type="solution"
+                    emoji={solution.emoji}
+                    isMine={solution.isMine}
+                    disabled={disabled || isReacting}
+                    onReact={(reaction) =>
+                      onReact?.(
+                        { type: "solution", id: String(solution.id), reaction },
+                        solution.text
+                      )
+                    }
                   />
                 ))}
           </div>

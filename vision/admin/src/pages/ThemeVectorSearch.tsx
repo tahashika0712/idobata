@@ -95,7 +95,7 @@ const ThemeVectorSearch: FC = () => {
             htmlFor="itemType"
             className="block text-gray-700 font-medium mb-2"
           >
-            アイテムタイプ
+            意見の種類
           </label>
           <select
             id="itemType"
@@ -104,7 +104,7 @@ const ThemeVectorSearch: FC = () => {
             onChange={handleChange}
             className="w-full px-3 py-2 border border-input rounded focus:outline-none focus:ring-2 focus:ring-ring"
           >
-            <option value="problem">問題</option>
+            <option value="problem">課題</option>
             <option value="solution">解決策</option>
           </select>
         </div>

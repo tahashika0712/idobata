@@ -3,6 +3,7 @@
 // 目印が見つからない JSON の呼び出しは、黙って通さずに例外にする（プロンプトが変わったら気づけるように）。
 
 export const FAKE = {
+  emoji: "🪑",
   chatReply: "テスト用の AI の返答です。どんな場面で困りましたか？",
   problem: "駅前の広場にベンチが無く、高齢者が休めない",
   solution: "広場の木陰にベンチを置く",
@@ -40,14 +41,21 @@ export async function fakeCallLLM(messages, jsonOutput, model) {
   } else if (prompt.includes("How Might We")) {
     kind = "questions";
     result = {
-      questions: [{ question: FAKE.question, tagLine: "広場", tags: ["広場"] }],
+      questions: [
+        {
+          question: FAKE.question,
+          tagLine: "広場",
+          tags: ["広場"],
+          emoji: FAKE.emoji,
+        },
+      ],
     };
   } else if (prompt.includes("additions")) {
     kind = "extraction";
     result = {
       additions: [
-        { type: "problem", statement: FAKE.problem },
-        { type: "solution", statement: FAKE.solution },
+        { type: "problem", statement: FAKE.problem, emoji: FAKE.emoji },
+        { type: "solution", statement: FAKE.solution, emoji: "ベンチ" },
       ],
       updates: [],
     };
@@ -57,6 +65,6 @@ export async function fakeCallLLM(messages, jsonOutput, model) {
     );
   }
 
-  calls.push({ kind, model, jsonOutput });
+  calls.push({ kind, model, jsonOutput, prompt });
   return result;
 }

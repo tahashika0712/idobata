@@ -36,7 +36,7 @@ const DiscussionCard = ({
             </span>
             <span className="flex items-center mr-4">
               <ListFilter className="h-4 w-4 mr-1 text-primary" />
-              課題点: {problemCount}
+              課題: {problemCount}
             </span>
             <span className="flex items-center">
               <CheckCircle className="h-4 w-4 mr-1 text-primary" />
@@ -67,7 +67,7 @@ const DiscussionCard = ({
             </span>
             <span className="flex items-center mr-4">
               <ListFilter className="h-4 w-4 mr-1 text-primary" />
-              課題点: {problemCount}
+              課題: {problemCount}
             </span>
             <span className="flex items-center">
               <CheckCircle className="h-4 w-4 mr-1 text-primary" />

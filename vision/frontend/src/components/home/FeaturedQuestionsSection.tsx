@@ -13,6 +13,7 @@ interface FeaturedQuestion {
   themeId?: string;
   tags?: string[];
   tagLine?: string;
+  emoji?: string; // [tahashika]
 }
 
 interface FeaturedQuestionsSectionProps {
@@ -70,10 +71,10 @@ const FeaturedQuestionsSection = ({
           <div className="flex items-center justify-start gap-4 mb-4">
             <img
               src="/images/home-popular-themes.png"
-              alt="注目のお題"
+              alt="注目の論点"
               className="w-10 h-10"
             />
-            <h2 className="text-2xl font-bold text-gray-900">注目のお題</h2>
+            <h2 className="text-2xl font-bold text-gray-900">注目の論点</h2>
           </div>
         </div>
 
@@ -120,9 +121,19 @@ const FeaturedQuestionsSection = ({
                     >
                       <div className="flex flex-col h-full">
                         <div className="flex-1 p-0">
-                          <h3 className="font-bold text-base text-gray-900 mb-3 leading-tight">
-                            {question.description}
-                          </h3>
+                          <div className="flex items-center gap-2 mb-3">
+                            {question.emoji && (
+                              <span
+                                aria-hidden="true"
+                                className="text-3xl leading-none"
+                              >
+                                {question.emoji}
+                              </span>
+                            )}
+                            <h3 className="font-bold text-base text-gray-900 leading-tight">
+                              {question.description}
+                            </h3>
+                          </div>
 
                           <p className="text-sm text-gray-600 leading-relaxed">
                             {question.title}

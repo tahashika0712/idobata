@@ -138,7 +138,8 @@ ${markdownContent}
     const completion = await callLLM(
       [{ role: "user", content: debatePrompt }],
       true,
-      PRO_LLM_MODEL
+      PRO_LLM_MODEL,
+      { purpose: "debate" } // [tahashika] 費用の記録用
     );
 
     if (!completion) {

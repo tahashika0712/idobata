@@ -172,6 +172,7 @@ const Top = () => {
       : {
           latestQuestions: topPageData?.latestQuestions || [],
           latestOpinions: topPageData?.latestOpinions || [],
+          latestThemes: topPageData?.latestThemes || [], // [tahashika]
         };
 
     return <TopPageTemplate {...templateProps} />;

@@ -191,7 +191,7 @@ const ThemeClustering: FC = () => {
             htmlFor="itemType"
             className="block text-gray-700 font-medium mb-2"
           >
-            アイテムタイプ
+            意見の種類
           </label>
           <select
             id="itemType"
@@ -200,7 +200,7 @@ const ThemeClustering: FC = () => {
             onChange={handleChange}
             className="w-full px-3 py-2 border border-input rounded focus:outline-none focus:ring-2 focus:ring-ring"
           >
-            <option value="problem">問題</option>
+            <option value="problem">課題</option>
             <option value="solution">解決策</option>
           </select>
         </div>
@@ -296,7 +296,7 @@ const ThemeClustering: FC = () => {
                               クラスター {clusterIndex}
                             </h3>
                             <p className="text-sm text-muted-foreground">
-                              {items.length}アイテム
+                              {items.length}件の意見
                             </p>
                           </div>
                           <div className="divide-y">

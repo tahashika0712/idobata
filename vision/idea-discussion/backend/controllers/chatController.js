@@ -4,7 +4,14 @@ import ChatThread from "../models/ChatThread.js";
 import QuestionLink from "../models/QuestionLink.js"; // Import QuestionLink model
 import SharpQuestion from "../models/SharpQuestion.js"; // Import SharpQuestion model
 import Theme from "../models/Theme.js"; // Import Theme model for custom prompts
-import { callLLM } from "../services/llmService.js"; // Import the LLM service
+import { visibleOnly } from "../models/questionVisibility.js"; // [tahashika]
+import { CHAT_LLM_MODEL, callLLM } from "../services/llmService.js"; // Import the LLM service ([tahashika] CHAT_LLM_MODEL)
+import {
+  REACTION_MESSAGES,
+  buildOriginContext,
+  findActiveOrigin,
+  readOrigin,
+} from "../services/opinionOrigin.js"; // [tahashika]
 import { processExtraction } from "../workers/extractionWorker.js"; // Import the extraction worker function
 
 // 参加者はログインしないので、端末が持つ userId（推測できない UUID）を本人の証明として使う。
@@ -24,6 +31,17 @@ const handleNewMessageByTheme = async (req, res) => {
 
   try {
     let { userId, message, threadId, questionId, context } = req.body;
+
+    // [tahashika] 「寄せられた意見」への反応。発言の文はサーバーで決める
+    let origin;
+    if (req.body.origin !== undefined) {
+      const result = await readOrigin(req.body.origin, themeId);
+      if (result.error) {
+        return res.status(result.status).json({ error: result.error });
+      }
+      origin = result.origin;
+      message = REACTION_MESSAGES[origin.reaction];
+    }
 
     // Validate input
     if (!message) {
@@ -80,6 +98,7 @@ const handleNewMessageByTheme = async (req, res) => {
       role: "user",
       content: message,
       timestamp: new Date(),
+      ...(origin && { origin }), // [tahashika]
     });
 
     // --- Fetch Reference Opinions (Sharp Questions and related Problems/Solutions) ---
@@ -220,7 +239,10 @@ const handleNewMessageByTheme = async (req, res) => {
       }
     } else {
       try {
-        const themeQuestions = await SharpQuestion.find({ themeId }).lean();
+        const themeQuestions = await SharpQuestion.find({
+          themeId,
+          ...visibleOnly,
+        }).lean();
 
         if (themeQuestions.length > 0) {
           referenceOpinions +=
@@ -389,6 +411,15 @@ const handleNewMessageByTheme = async (req, res) => {
       llmMessages.push({ role: "system", content: referenceOpinions });
     }
 
+    // [tahashika] 反応で始めた対話では、どの意見の話かを AI に伝える
+    const activeOrigin = findActiveOrigin(chatThread.messages);
+    if (activeOrigin) {
+      llmMessages.push({
+        role: "system",
+        content: buildOriginContext(activeOrigin),
+      });
+    }
+
     // Add actual chat history
     llmMessages.push(
       ...chatThread.messages.map((msg) => ({
@@ -398,7 +429,14 @@ const handleNewMessageByTheme = async (req, res) => {
     );
 
     // Call the LLM service
-    const aiResponseContent = await callLLM(llmMessages);
+    const aiResponseContent = await callLLM(
+      llmMessages,
+      false,
+      CHAT_LLM_MODEL, // [tahashika] 管理画面のモデル設定「チャット」
+      // [tahashika] 利用者の画面は 30 秒で時間切れになるので、その前に必ず結果を返す。
+      // 遅れて届いた返事を保存すると、送り直しで同じ発言が二重に残るため、25 秒で打ち切る
+      { retryWithinMs: 20000, timeoutMs: 25000 }
+    );
 
     if (!aiResponseContent) {
       console.error("LLM did not return a response.");
@@ -420,24 +458,27 @@ const handleNewMessageByTheme = async (req, res) => {
     console.log(`Saved chat thread for userId: ${userId} in theme: ${themeId}`);
 
     // --- Trigger asynchronous extraction ---
-    setTimeout(() => {
-      const job = {
-        data: {
-          sourceType: "chat",
-          sourceOriginId: chatThread._id.toString(),
-          content: null,
-          metadata: {},
-          themeId: themeId, // Include themeId in job data
-        },
-      };
+    // [tahashika] 反応のボタンを押しただけのときは、本人の言葉がまだ無いので抽出しない
+    // （他の人の意見のコピーが、新しい意見として増えるのを防ぐ）
+    if (!origin)
+      setTimeout(() => {
+        const job = {
+          data: {
+            sourceType: "chat",
+            sourceOriginId: chatThread._id.toString(),
+            content: null,
+            metadata: {},
+            themeId: themeId, // Include themeId in job data
+          },
+        };
 
-      processExtraction(job).catch((err) => {
-        console.error(
-          `[Async Extraction Call] Error for thread ${chatThread._id} in theme ${themeId}:`,
-          err
-        );
-      });
-    }, 0);
+        processExtraction(job).catch((err) => {
+          console.error(
+            `[Async Extraction Call] Error for thread ${chatThread._id} in theme ${themeId}:`,
+            err
+          );
+        });
+      }, 0);
     // --- End Trigger ---
 
     // Return the response
@@ -452,9 +493,11 @@ const handleNewMessageByTheme = async (req, res) => {
     res.status(200).json(responsePayload);
   } catch (error) {
     console.error(`Error handling new message for theme ${themeId}:`, error);
-    res
-      .status(500)
-      .json({ error: "Internal server error while processing message." });
+    res.locals.errorDetail = error.message; // [tahashika] 管理画面「エラー確認」用
+    res.status(500).json({
+      error: "Internal server error while processing message.",
+      code: error.errorCode, // [tahashika] AI の呼び出しエラーなら A1〜A6
+    });
   }
 };
 

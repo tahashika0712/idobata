@@ -1,7 +1,8 @@
-import { Bot, Loader2 } from "lucide-react";
+import { Bot, Loader2, Mic, Square } from "lucide-react";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { useDraggable } from "../../../hooks/useDraggable";
+import { useSpeechRecognition } from "../../../hooks/useSpeechRecognition";
 import { isImeKeyDown } from "../../../lib/ime";
 import { Button } from "../../ui/button";
 import {
@@ -10,6 +11,7 @@ import {
 } from "../../ui/chat/chat-sheet";
 import { useChat } from "./ChatProvider";
 import ExtendedChatHistory from "./ExtendedChatHistory";
+import { ReflectionBar } from "./ReflectionBar"; // [tahashika]
 
 interface ChatSheetProps {
   isOpen: boolean;
@@ -37,6 +39,60 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
     initialHeight: window.innerHeight * 0.75,
   });
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // Text that was already in the box when dictation started.
+  const dictationBaseRef = useRef<string | null>(null);
+
+  const resizeTextarea = () => {
+    const textarea = inputRef.current;
+    if (!textarea) return;
+    textarea.style.height = "auto";
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 128)}px`;
+    textarea.style.overflow = textarea.scrollHeight > 128 ? "auto" : "hidden";
+  };
+
+  const speech = useSpeechRecognition((text) => {
+    if (dictationBaseRef.current === null) return;
+    setInputValue(dictationBaseRef.current + text);
+    requestAnimationFrame(resizeTextarea);
+  });
+
+  const startDictation = () => {
+    const base = inputValue.trimEnd();
+    dictationBaseRef.current = base ? `${base} ` : "";
+    speech.start();
+  };
+
+  const toggleDictation = () => {
+    if (speech.isListening) {
+      speech.stop();
+      return;
+    }
+    startDictation();
+  };
+
+  // Switching mics while listening: stop, then resume with the new mic.
+  const [restartPending, setRestartPending] = useState(false);
+  const handleDeviceChange = (deviceId: string) => {
+    speech.setSelectedDeviceId(deviceId);
+    if (speech.isListening) {
+      setRestartPending(true);
+      speech.stop();
+    }
+  };
+  useEffect(() => {
+    if (restartPending && !speech.isListening) {
+      setRestartPending(false);
+      startDictation();
+    }
+  });
+
+  // Stop dictation when the chat is closed.
+  useEffect(() => {
+    if (!isOpen) {
+      dictationBaseRef.current = null;
+      speech.cancel();
+    }
+  }, [isOpen, speech.cancel]);
 
   useEffect(() => {
     if (!isSending && isOpen && inputRef.current && !disabled) {
@@ -50,6 +106,8 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
 
       const message = inputValue;
       setInputValue("");
+      dictationBaseRef.current = null;
+      speech.cancel();
 
       // Reset textarea height
       if (inputRef.current) {
@@ -76,6 +134,11 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    // Typing while dictating: keep what was typed and stop listening.
+    if (speech.isListening || speech.isRequestingPermission) {
+      dictationBaseRef.current = null;
+      speech.cancel();
+    }
     setInputValue(e.target.value);
     // Auto-resize textarea
     const textarea = e.target;
@@ -95,6 +158,80 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
       handleSendMessage();
     }
   };
+
+  const renderMicButton = () =>
+    speech.isSupported ? (
+      <Button
+        type="button"
+        onClick={toggleDictation}
+        disabled={isSending || speech.isRequestingPermission}
+        aria-label={speech.isListening ? "音声入力を止める" : "音声で入力する"}
+        title={speech.isListening ? "音声入力を止める" : "音声で入力する"}
+        className={`rounded-lg h-10 px-3 gap-1.5 flex items-center justify-center shadow-sm flex-shrink-0 text-sm font-bold ${
+          speech.isListening
+            ? "bg-red-500 hover:bg-red-600 text-white animate-pulse"
+            : "bg-white hover:bg-blue-50 text-blue-600 border-2 border-blue-500"
+        }`}
+      >
+        {speech.isListening ? (
+          <>
+            <Square className="!h-5 !w-5 fill-current" />
+            止める
+          </>
+        ) : speech.isRequestingPermission ? (
+          <>
+            <Loader2 className="!h-6 !w-6 animate-spin" />
+            許可待ち
+          </>
+        ) : (
+          <>
+            <Mic className="!h-6 !w-6" strokeWidth={2.5} />
+            音声入力
+          </>
+        )}
+      </Button>
+    ) : null;
+
+  const renderMicSelector = () => {
+    if (!speech.canSelectDevice || speech.devices.length === 0) return null;
+    const value = speech.devices.some(
+      (d) => d.deviceId === speech.selectedDeviceId
+    )
+      ? speech.selectedDeviceId
+      : "";
+    return (
+      <label className="flex items-center gap-1.5 px-4 pb-2 text-xs text-gray-600">
+        <Mic className="h-3.5 w-3.5 flex-shrink-0" />
+        <span className="flex-shrink-0">マイク:</span>
+        <select
+          value={value}
+          onChange={(e) => handleDeviceChange(e.target.value)}
+          disabled={isSending || speech.isRequestingPermission}
+          className="min-w-0 flex-1 truncate rounded border border-gray-300 bg-white px-1.5 py-1 text-xs text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-400"
+        >
+          <option value="">既定のマイク（パソコンの設定どおり）</option>
+          {speech.devices.map((d) => (
+            <option key={d.deviceId} value={d.deviceId}>
+              {d.label}
+            </option>
+          ))}
+        </select>
+      </label>
+    );
+  };
+
+  const renderSpeechStatus = () =>
+    speech.error ? (
+      <p className="px-4 pb-1 text-xs text-red-600">{speech.error}</p>
+    ) : speech.isRequestingPermission ? (
+      <p className="px-4 pb-1 text-xs text-blue-600">
+        ブラウザの表示で「マイクの使用を許可」を選んでください
+      </p>
+    ) : speech.isListening ? (
+      <p className="px-4 pb-1 text-xs text-red-600">
+        聞き取り中… 話し終わったら「止める」を押して、↑で送信
+      </p>
+    ) : null;
 
   const renderDisabledState = () => (
     <div className="p-4 bg-gray-100 text-gray-500 text-center border-t">
@@ -123,6 +260,7 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
 
         {/* Input Area - Fixed at bottom */}
         <div className="flex-shrink-0 bg-gradient-to-br from-[#E1EAFB] to-[#E5F5F7] border-t border-gray-200">
+          {!disabled && <ReflectionBar activity={messages.length} />}
           {disabled ? (
             renderDisabledState()
           ) : (
@@ -139,15 +277,17 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
                   style={{ height: "48px", overflow: "hidden" }}
                   ref={inputRef}
                 />
-                <div className="flex justify-between items-end px-3">
+                {renderMicSelector()}
+                {renderSpeechStatus()}
+                <div className="flex flex-wrap justify-between items-end gap-y-2 px-3">
                   <div className="flex gap-2">
                     <Button
                       variant="outline"
                       size="sm"
                       className="text-gray-600 border-gray-300 hover:bg-gray-50 rounded-full px-3 py-1 text-xs h-7 font-medium"
-                      onClick={() => onSendMessage?.("お題を変える")}
+                      onClick={() => onSendMessage?.("論点を変える")}
                     >
-                      お題を変える
+                      論点を変える
                     </Button>
                     <Button
                       variant="outline"
@@ -158,17 +298,20 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
                       対話を終わる
                     </Button>
                   </div>
-                  <Button
-                    onClick={handleSendMessage}
-                    className="bg-blue-500 hover:bg-blue-600 text-white rounded-lg w-10 h-10 flex items-center justify-center text-xl font-bold shadow-sm flex-shrink-0"
-                    disabled={!inputValue.trim() || isSending}
-                  >
-                    {isSending ? (
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                    ) : (
-                      "↑"
-                    )}
-                  </Button>
+                  <div className="flex gap-2 ml-auto">
+                    {renderMicButton()}
+                    <Button
+                      onClick={handleSendMessage}
+                      className="bg-blue-500 hover:bg-blue-600 text-white rounded-lg w-10 h-10 flex items-center justify-center text-xl font-bold shadow-sm flex-shrink-0"
+                      disabled={!inputValue.trim() || isSending}
+                    >
+                      {isSending ? (
+                        <Loader2 className="h-5 w-5 animate-spin" />
+                      ) : (
+                        "↑"
+                      )}
+                    </Button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -206,6 +349,7 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
 
         {/* Input Area - Fixed at bottom */}
         <div className="flex-shrink-0 bg-gradient-to-br from-[#E1EAFB] to-[#E5F5F7] border-t border-gray-200">
+          {!disabled && <ReflectionBar activity={messages.length} />}
           {disabled ? (
             renderDisabledState()
           ) : (
@@ -222,15 +366,17 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
                   style={{ height: "48px", overflow: "hidden" }}
                   ref={inputRef}
                 />
-                <div className="flex justify-between items-end px-3">
+                {renderMicSelector()}
+                {renderSpeechStatus()}
+                <div className="flex flex-wrap justify-between items-end gap-y-2 px-3">
                   <div className="flex gap-2">
                     <Button
                       variant="outline"
                       size="sm"
                       className="text-gray-600 border-gray-300 hover:bg-gray-50 rounded-full px-3 py-1 text-xs h-7 font-medium"
-                      onClick={() => onSendMessage?.("お題を変える")}
+                      onClick={() => onSendMessage?.("論点を変える")}
                     >
-                      お題を変える
+                      論点を変える
                     </Button>
                     <Button
                       variant="outline"
@@ -241,17 +387,20 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
                       対話を終わる
                     </Button>
                   </div>
-                  <Button
-                    onClick={handleSendMessage}
-                    className="bg-blue-500 hover:bg-blue-600 text-white rounded-lg w-10 h-10 flex items-center justify-center text-xl font-bold shadow-sm flex-shrink-0"
-                    disabled={!inputValue.trim() || isSending}
-                  >
-                    {isSending ? (
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                    ) : (
-                      "↑"
-                    )}
-                  </Button>
+                  <div className="flex gap-2 ml-auto">
+                    {renderMicButton()}
+                    <Button
+                      onClick={handleSendMessage}
+                      className="bg-blue-500 hover:bg-blue-600 text-white rounded-lg w-10 h-10 flex items-center justify-center text-xl font-bold shadow-sm flex-shrink-0"
+                      disabled={!inputValue.trim() || isSending}
+                    >
+                      {isSending ? (
+                        <Loader2 className="h-5 w-5 animate-spin" />
+                      ) : (
+                        "↑"
+                      )}
+                    </Button>
+                  </div>
                 </div>
               </div>
             </div>

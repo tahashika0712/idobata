@@ -6,6 +6,8 @@ import QuestionLink from "../models/QuestionLink.js";
 import SharpQuestion from "../models/SharpQuestion.js";
 import Solution from "../models/Solution.js";
 import Theme from "../models/Theme.js";
+import { visibleOnly } from "../models/questionVisibility.js"; // [tahashika]
+import { readEmoji } from "../services/opinionEmoji.js"; // [tahashika]
 
 export const getAllThemes = async (req, res) => {
   try {
@@ -19,6 +21,7 @@ export const getAllThemes = async (req, res) => {
     for (const theme of themes) {
       // キークエスチョン数をカウント
       const keyQuestionCount = await SharpQuestion.countDocuments({
+        ...visibleOnly,
         themeId: theme._id,
       });
 
@@ -36,6 +39,7 @@ export const getAllThemes = async (req, res) => {
         isActive: theme.isActive,
         customPrompt: theme.customPrompt,
         disableNewComment: theme.disableNewComment,
+        emoji: theme.emoji, // [tahashika]
         createdAt: theme.createdAt,
         updatedAt: theme.updatedAt,
         keyQuestionCount,
@@ -83,6 +87,10 @@ const duplicateKeyResponse = (res, error) => {
     .json({ message: `A theme with this ${field} already exists` });
 };
 
+// [tahashika] カードに添える絵文字。空なら絵文字なし（null）、絵文字 1 つでなければ undefined
+const parseThemeEmoji = (emoji) => (emoji ? readEmoji(emoji) : null);
+const INVALID_EMOJI = { message: "絵文字は1つだけ入力してください" };
+
 export const createTheme = async (req, res) => {
   const {
     title,
@@ -91,10 +99,14 @@ export const createTheme = async (req, res) => {
     isActive,
     customPrompt,
     disableNewComment,
+    emoji, // [tahashika]
   } = req.body;
 
   if (!title || !slug) {
     return res.status(400).json({ message: "Title and slug are required" });
+  }
+  if (parseThemeEmoji(emoji) === undefined) {
+    return res.status(400).json(INVALID_EMOJI);
   }
 
   try {
@@ -113,6 +125,7 @@ export const createTheme = async (req, res) => {
       customPrompt,
       disableNewComment:
         disableNewComment !== undefined ? disableNewComment : false,
+      emoji: parseThemeEmoji(emoji),
     });
 
     const savedTheme = await theme.save();
@@ -135,10 +148,15 @@ export const updateTheme = async (req, res) => {
     isActive,
     customPrompt,
     disableNewComment,
+    emoji, // [tahashika]
   } = req.body;
 
   if (!mongoose.Types.ObjectId.isValid(themeId)) {
     return res.status(400).json({ message: "Invalid theme ID format" });
+  }
+
+  if (parseThemeEmoji(emoji) === undefined) {
+    return res.status(400).json(INVALID_EMOJI);
   }
 
   try {
@@ -170,6 +188,7 @@ export const updateTheme = async (req, res) => {
           disableNewComment !== undefined
             ? disableNewComment
             : theme.disableNewComment,
+        emoji: emoji !== undefined ? parseThemeEmoji(emoji) : theme.emoji,
       },
       { returnDocument: "after", runValidators: true }
     );
@@ -234,13 +253,30 @@ export const getThemeDetail = async (req, res) => {
     }
 
     // キークエスチョンを取得
-    const keyQuestions = await SharpQuestion.find({ themeId });
+    const keyQuestions = await SharpQuestion.find({ themeId, ...visibleOnly });
 
     // 課題（問題点）を取得
-    const issues = await Problem.find({ themeId });
+    const problems = await Problem.find({ themeId });
 
     // 解決策を取得
-    const solutions = await Solution.find({ themeId });
+    const allSolutions = await Solution.find({ themeId });
+
+    // [tahashika] 本人の意見に印を付ける（本人には「私もそう思う」などのボタンを出さないため）。
+    // 印が付くのは、リクエストした本人のスレッドから抽出した意見だけ
+    const { userId } = req.query;
+    const ownThreadIds = new Set(
+      typeof userId === "string" && userId
+        ? (await ChatThread.find({ themeId, userId }).distinct("_id")).map(
+            String
+          )
+        : []
+    );
+    const markMine = (opinion) => ({
+      ...opinion.toJSON(),
+      isMine: ownThreadIds.has(String(opinion.sourceOriginId)),
+    });
+    const issues = problems.map(markMine);
+    const solutions = allSolutions.map(markMine);
 
     // 各キークエスチョンに関連する課題と解決策の数を計算
     const keyQuestionsWithCounts = await Promise.all(

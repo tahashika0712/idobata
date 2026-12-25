@@ -1,24 +1,36 @@
 import { Minus, Plus } from "lucide-react";
-import { ReactNode, useState } from "react";
+import { ReactNode, useRef, useState } from "react";
+import { DownloadButton } from "../ui";
 
 interface ReportCardProps {
   title: string;
+  downloadButtonText: string;
   children: ReactNode;
   className?: string;
   isEmpty?: boolean;
   emptyTitle?: string;
   emptyDescription?: string;
+  // [tahashika] ダウンロードボタンを押したとき。引数は本文の要素（折りたたみ中でも全文を含む）
+  onDownload?: (content: HTMLElement | null) => void;
+  downloadDisabled?: boolean;
+  // [tahashika] 元のデータ（JSON）で保存する
+  onDownloadJson?: () => void;
 }
 
 const ReportCard = ({
   title,
+  downloadButtonText,
   children,
   className = "",
   isEmpty = false,
   emptyTitle = "まだ生成されていません",
+  onDownload,
+  downloadDisabled = false,
+  onDownloadJson,
   emptyDescription = "多くの対話が集まると、論点をまとめたレポートが表示されるようになります。",
 }: ReportCardProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   const toggleExpanded = () => {
     setIsExpanded(!isExpanded);
@@ -28,6 +40,19 @@ const ReportCard = ({
     <div className={`bg-gray-100 rounded-xl p-4 md:p-6 mb-6 ${className}`}>
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
         <h3 className="text-xl md:text-2xl font-bold text-gray-800">{title}</h3>
+        <div className="flex flex-wrap gap-2">
+          <DownloadButton
+            onClick={() => onDownload?.(contentRef.current)}
+            disabled={isEmpty || downloadDisabled || !onDownload}
+          >
+            {downloadButtonText}
+          </DownloadButton>
+          {onDownloadJson && (
+            <DownloadButton onClick={onDownloadJson} disabled={isEmpty}>
+              JSONダウンロード
+            </DownloadButton>
+          )}
+        </div>
       </div>
 
       <div className="bg-white rounded-2xl p-4 md:p-8 relative">
@@ -47,6 +72,7 @@ const ReportCard = ({
           // Normal content
           <>
             <div
+              ref={contentRef}
               className={`${isExpanded ? "" : "h-[200px] md:h-[280px]"} overflow-hidden`}
             >
               {children}

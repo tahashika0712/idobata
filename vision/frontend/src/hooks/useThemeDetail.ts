@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiClient } from "../services/api/apiClient";
 import type { Problem, Question, Solution, Theme } from "../types";
+import { userIdManager } from "../utils/userIdManager";
 
 // テーマ詳細データのレスポンス型
 export interface ThemeDetailResponse {
@@ -27,7 +28,10 @@ export function useThemeDetail(themeId: string) {
       setError(null);
 
       // 一回のリクエストですべてのデータを取得
-      const result = await apiClient.getThemeDetail(themeId);
+      const result = await apiClient.getThemeDetail(
+        themeId,
+        userIdManager.getUserId()
+      );
 
       if (!result.isOk()) {
         setError(`テーマの取得に失敗しました: ${result.error.message}`);

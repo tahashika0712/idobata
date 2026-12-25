@@ -1,13 +1,15 @@
 interface ThemeCardProps {
+  label?: string;
   title: string;
   description: string;
   tags?: string[];
 }
 
 const ThemeCard = ({
+  label,
   title,
   description,
-  tags = ["政策", "社会保障"],
+  tags = [], // [tahashika] 上流は、無いときに見本のタグ（政策・社会保障）を出していた
 }: ThemeCardProps) => {
   return (
     <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#94B9F9] to-[#9CE0E5] p-6">
@@ -18,12 +20,14 @@ const ThemeCard = ({
       <div className="absolute -top-[310px] -right-[250px] h-[550px] w-[550px] rounded-full border-[100px] border-white/40" />
 
       <div className="relative z-10 space-y-3">
-        {/* お題ラベル */}
-        <div className="inline-flex items-center justify-center rounded px-4 py-0 bg-white">
-          <span className="text-base font-normal text-zinc-800 tracking-[0.025em] leading-8">
-            お題
-          </span>
-        </div>
+        {/* ラベル */}
+        {label && (
+          <div className="inline-flex items-center justify-center rounded px-4 py-0 bg-white">
+            <span className="text-base font-normal text-zinc-800 tracking-[0.025em] leading-8">
+              {label}
+            </span>
+          </div>
+        )}
 
         {/* タイトル */}
         <h1 className="text-[30px] font-bold leading-[1.62] tracking-[0.025em] text-zinc-800">
@@ -36,7 +40,7 @@ const ThemeCard = ({
         </p>
 
         {/* タグ */}
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           {tags.map((tag) => (
             <div
               key={tag}

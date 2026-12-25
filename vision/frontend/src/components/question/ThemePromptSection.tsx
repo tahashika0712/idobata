@@ -22,15 +22,16 @@ const ThemePromptSection = ({
       {/* ヘッダーセクション */}
       <div className="space-y-2">
         <h2 className="text-[30px] font-bold leading-[1.62] tracking-[0.025em] text-zinc-800">
-          次のお題についてAIと対話しましょう
+          次の論点についてAIと対話しましょう
         </h2>
         <p className="text-base font-normal leading-8 tracking-[0.025em] text-zinc-800">
-          対話内容はAIによって自動要約されお題ごとのレポートにまとめられます。
+          対話内容はAIによって自動要約され論点ごとのレポートにまとめられます。
         </p>
       </div>
 
-      {/* お題カード */}
+      {/* 論点カード */}
       <ThemeCard
+        label="論点"
         title={themeTitle}
         description={themeDescription}
         tags={themeTags}

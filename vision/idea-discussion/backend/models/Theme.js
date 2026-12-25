@@ -11,6 +11,7 @@ const themeSchema = new mongoose.Schema(
       type: String,
       required: false,
     },
+    emoji: { type: String }, // [tahashika] カードに添える絵文字（管理画面で決める）
     slug: {
       // URLなどで使用するための識別子
       type: String,

@@ -8,6 +8,7 @@ const problemSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    emoji: { type: String }, // [tahashika] カードに添える絵文字（services/opinionEmoji.js）
     sourceOriginId: {
       // 抽出元の `chat_threads` ID または `imported_items` ID
       type: mongoose.Schema.Types.ObjectId,

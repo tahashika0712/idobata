@@ -5,6 +5,7 @@ import ThemeDetailTemplate from "../components/theme/ThemeDetailTemplate";
 import { useAuth } from "../contexts/AuthContext";
 import { useMock } from "../contexts/MockContext";
 import { useThemeDetail } from "../hooks/useThemeDetail";
+import type { OpinionOrigin } from "../lib/tahashika/opinionReaction"; // [tahashika]
 import { ThemeDetailChatManager } from "../services/chatManagers/ThemeDetailChatManager";
 import type { NewExtractionEvent } from "../services/socket/socketClient";
 import type { Message } from "../types";
@@ -140,6 +141,16 @@ const ThemeDetail = () => {
     }
   };
 
+  // [tahashika] 「寄せられた意見」への反応から、AI との対話を始める
+  const [isReacting, setIsReacting] = useState(false);
+  const handleReact = async (origin: OpinionOrigin, text: string) => {
+    if (!chatManager || isReacting) return;
+    setIsReacting(true);
+    floatingChatRef.current?.open();
+    await chatManager.startFromOpinion(origin, text);
+    setIsReacting(false);
+  };
+
   if (!isMockMode && isLoading) {
     return (
       <div className="container mx-auto px-4 py-8 xl:max-w-none">
@@ -179,6 +190,7 @@ const ThemeDetail = () => {
               id: q._id ?? "",
               question: q.questionText ?? "",
               tagLine: q.tagLine ?? "",
+              emoji: q.emoji,
               tags: q.tags ?? [],
               voteCount: q.voteCount ?? 0,
               issueCount: q.issueCount ?? 0,
@@ -188,11 +200,15 @@ const ThemeDetail = () => {
             themeDetail?.issues?.map((issue) => ({
               id: issue._id ?? "",
               text: issue.statement ?? "",
+              emoji: issue.emoji,
+              isMine: issue.isMine,
             })) ?? [],
           solutions:
             themeDetail?.solutions?.map((solution) => ({
               id: solution._id ?? "",
               text: solution.statement ?? "",
+              emoji: solution.emoji,
+              isMine: solution.isMine,
             })) ?? [],
         };
 
@@ -202,6 +218,8 @@ const ThemeDetail = () => {
           <ThemeDetailTemplate
             {...templateProps}
             onSendMessage={handleSendMessage}
+            onReact={handleReact}
+            isReacting={isReacting}
             disabled={isCommentDisabled}
             ref={floatingChatRef}
           />

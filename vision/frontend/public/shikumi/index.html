@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>いどばたのしくみ</title>
+<meta name="description" content="AIと話すだけで意見を出せて、集まった声を課題・解決策・論点に整理するソフト「いどばた」のしくみを、図と例で解説します。">
+<meta property="og:title" content="いどばたのしくみ">
+<meta property="og:description" content="AIと話すだけで意見を出せて、集まった声を課題・解決策・論点に整理するソフト「いどばた」のしくみを、図と例で解説します。">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1826);--ink:light-dark(#12283c,#e8f1f8);--soft:light-dark(#49617a,#a9bfd2);--line:light-dark(#c5d8e8,#2b4560);--pale:light-dark(#e1f1fb,#11293f);--water:light-dark(#0f5c9c,#0d4a7e);--hot:#ff7d55}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Zen Kaku Gothic New","Yu Gothic UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"M PLUS Rounded 1c","Yu Gothic UI",sans-serif;font-weight:800;margin:0;text-wrap:balance;word-break:auto-phrase}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.2}
+h2{font-size:clamp(25px,3vw,36px);line-height:1.3}
+h3{font-size:19px;line-height:1.45}
+p{margin:0;max-width:42em}
+section,header,footer{padding:clamp(36px,5vw,68px) max(5vw,16px)}
+.in{max-width:1180px;margin:auto}
+.lead{margin:12px 0 28px;color:var(--soft)}
+header,.deep{background:var(--water);color:#fff}
+header{padding-block:clamp(28px,4vw,52px) 0}
+header .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 40px;align-items:center}
+header p{margin-top:18px;font-size:17px}header .in>div{padding-bottom:clamp(8px,4vw,48px)}
+header svg{display:block;width:100%;height:auto}
+.pale{background:var(--pale)}
+svg text{font-family:"Zen Kaku Gothic New","Yu Gothic UI",sans-serif;font-weight:700}
+.pain{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1.25fr);align-items:center;padding:20px 0;border-top:2px solid var(--line)}
+.pain b{font-size:28px;color:var(--hot);text-align:center;line-height:1}
+.pain p{color:var(--soft)}.pain h3+p{margin-top:4px}
+.lanes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 48px}
+ol{margin:14px 0 0;padding:0;list-style:none;counter-reset:n}
+ol li{counter-increment:n;position:relative;padding:0 0 18px 46px}
+ol li::before{content:counter(n);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--water);color:#fff;font-weight:700;display:grid;place-items:center;line-height:1}
+ol li:not(:last-child)::after{content:"";position:absolute;left:14px;top:34px;bottom:4px;width:2px;background:var(--line)}
+li b{display:block}
+.deep .lead{color:#d5e8f7}
+.pick{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+button{font:inherit;font-weight:700;min-height:44px;padding:8px 18px;border-radius:22px;border:2px solid #fff;background:none;color:#fff;cursor:pointer}
+button[aria-pressed=true]{background:#fff;color:#0f5c9c}
+button:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px}
+.flow>div{position:relative;background:var(--bg);color:var(--ink);border-radius:18px;padding:18px}
+.flow>div:not(:last-child)::after{content:"";position:absolute;right:-20px;top:32px;border:9px solid transparent;border-left:12px solid var(--hot);border-right:0}
+.flow small{display:block;font-size:13px;color:var(--soft);margin:2px 0 12px}
+.flow p{font-size:15px;line-height:1.65}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 10px;border-radius:12px;background:var(--water);color:#fff;margin-bottom:4px}
+.tag.s{background:#ff7d55;color:#2a0d03}
+.item+.item{margin-top:14px}
+.bar{height:10px;border-radius:5px;background:var(--line);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:light-dark(#0f5c9c,#5bb4ea)}.bar.no i{background:var(--soft)}
+.rel{font-size:13px;color:var(--soft)}
+.note{font-size:14px;margin-top:16px;color:#d5e8f7}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px 48px;align-items:start}
+.k{white-space:nowrap}figure{margin:0}.scroll{overflow-x:auto}.scroll svg{display:block;width:100%;min-width:560px;height:auto}
+figcaption{font-size:14px;color:var(--soft);margin-top:10px}
+dl{margin:0}dt{font-weight:700;margin-top:16px}dt:first-child{margin-top:0}dd{margin:0;color:var(--soft)}
+.when{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 48px;margin-top:36px;border-top:2px solid var(--line);padding-top:24px}
+.when ul,.care{margin:8px 0 0;padding-left:1.2em}
+.care{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 60px;margin-top:22px}
+footer{background:var(--water);color:#fff}footer a,header a{color:#fff;font-weight:700;text-underline-offset:4px}footer p+p{margin-top:12px}footer h2{margin-bottom:12px}
+code{font-size:.92em;overflow-wrap:anywhere}
+summary{list-style:none;cursor:pointer;padding:36px max(5vw,16px)}summary::-webkit-details-marker{display:none}
+summary .in{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px 40px}summary h2{margin:0}summary p{margin:6px 0 0;color:var(--soft)}
+.tg{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border-radius:24px;background:var(--water);color:#fff;font-weight:700;white-space:nowrap}
+summary:focus-visible{outline:3px solid var(--hot);outline-offset:-3px}details[open]>summary{background:#ff7d55;color:#2a0d03}details[open]>summary p{color:#2a0d03}details[open] .tg{background:#2a0d03}details[open]>summary:focus-visible{outline-color:#2a0d03}
+details[open] .o,details:not([open]) .x{display:none}details[open] .tg svg{transform:rotate(180deg)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 40px}.facts b{font:800 24px/1.4 "M PLUS Rounded 1c",sans-serif}.facts p{color:var(--soft)}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:28px 56px;align-items:start}
+label{display:flex;justify-content:space-between;font-weight:700}output{font-size:20px}
+input[type=range]{width:100%;height:44px;margin:0 0 10px;accent-color:#ff7d55;cursor:pointer}input:focus-visible{outline:3px solid var(--hot)}
+.c{padding:12px 0}.c>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.c b{font:800 30px/1.2 "M PLUS Rounded 1c",sans-serif;white-space:nowrap}.c .bar{height:16px;border-radius:8px;background:#ffffff2e}.c .bar i{background:#fff;min-width:3px}.c.hot .bar i{background:var(--hot)}.c small{font-size:14px;color:#d5e8f7}
+.tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1.25fr);gap:8px 36px;padding:20px 0;border-top:2px solid var(--line)}.tr small{display:block;font-size:13px;font-weight:700;color:var(--soft)}
+@media(max-width:900px){.facts b{font-size:19px}.calc,.tr{grid-template-columns:minmax(0,1fr)}}@media(max-width:640px){.facts{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.flow{grid-template-columns:minmax(0,1fr)}.flow>div:not(:last-child)::after{right:auto;left:28px;top:auto;bottom:-20px;border:9px solid transparent;border-top:12px solid var(--hot);border-bottom:0}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){header .in,.lanes,.when,.care{grid-template-columns:minmax(0,1fr)}.pain{grid-template-columns:minmax(0,1fr);gap:6px}.pain b{text-align:left;transform:rotate(90deg);width:28px}}
+</style></head><body>
+<header><div class="in">
+<div><h1>みんなの声を集めて、話し合うべき論点に変える</h1>
+<p>「いどばた」は、AIと一対一でおしゃべりするだけで意見を出せて、集まった声をAIが課題・解決策・論点に整理してくれるソフトです。</p>
+<p>自治体や政党、会社、学校、地域の集まりなどが、大勢の意見を聞いて次の一手を考えるために使います。</p><p><a href="#engineer">設計を詳しく知りたい方は、エンジニア向けの解説を開く</a></p></div>
+<svg viewBox="0 0 640 540" role="img" aria-label="ばらばらの声が井戸に入り、論点として汲み上げられる絵">
+<defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a3c6b"/><stop offset="1" stop-color="#4fb8dc"/></linearGradient><clipPath id="c"><ellipse cx="320" cy="368" rx="212" ry="66"/></clipPath></defs>
+<g stroke="#fff" stroke-width="3" fill="none" opacity=".45" stroke-dasharray="2 12" stroke-linecap="round"><path d="M120 128Q150 250 215 340"/><path d="M262 190Q268 260 275 345"/></g>
+<g fill="#fff"><path d="M34 40h196a20 20 0 0 1 20 20v44a20 20 0 0 1-20 20H128l-22 26 2-26H34a20 20 0 0 1-20-20V60a20 20 0 0 1 20-20z"/><path d="M190 152h146a20 20 0 0 1 20 20v36a20 20 0 0 1-20 20h-62l-20 24 2-24h-66a20 20 0 0 1-20-20v-36a20 20 0 0 1 20-20z"/><path d="M34 190h100a18 18 0 0 1 18 18v32a18 18 0 0 1-18 18h-8l14 24-34-24H34a18 18 0 0 1-18-18v-32a18 18 0 0 1 18-18z"/></g>
+<g fill="#12283c" font-size="25" text-anchor="middle"><text x="132" y="91">バスが減って困る</text><text x="263" y="199">相乗りは？</text><text x="84" y="233">夜が不安</text></g>
+<path d="M72 372v190h496V372z" fill="#8fa9bd"/><path d="M400 372v190h168V372z" fill="#6d8aa1"/>
+<g stroke="#52708a" stroke-width="4" fill="none"><path d="M74 442Q320 540 566 442"/><path d="M74 500Q320 598 566 500"/><path d="M150 402v66M250 436v68M360 440v66M470 410v66M200 482v60M310 510v40M420 498v44"/></g>
+<ellipse cx="320" cy="368" rx="250" ry="88" fill="#d3e0ea"/><ellipse cx="320" cy="368" rx="212" ry="66" fill="url(#w)"/>
+<g clip-path="url(#c)" fill="none" stroke="#c9eefa" stroke-width="3"><ellipse cx="235" cy="376" rx="52" ry="14"/><ellipse cx="235" cy="376" rx="88" ry="25" opacity=".5"/></g>
+<path d="M478 0v236" stroke="#f3dfc0" stroke-width="7"/><path d="M412 262Q478 196 544 262" fill="none" stroke="#37506a" stroke-width="6"/>
+<g><rect x="382" y="150" width="194" height="118" rx="10" fill="#ff7d55"/><text x="479" y="198" font-size="29" text-anchor="middle" fill="#2a0d03">論点</text><text x="479" y="234" font-size="21" text-anchor="middle" fill="#2a0d03">移動をどう守る？</text></g>
+<path d="M404 256h148l-18 112H422z" fill="#c98d55"/><path d="M500 256h52l-18 112h-40z" fill="#a86f3d"/><path d="M408 284h140M417 338h122" stroke="#5d4630" stroke-width="7"/>
+</svg></div></header>
+
+<section><div class="in"><h2>意見は集まるのに、<span class="k">まとまらない。</span>その困りごとを減らす</h2><p class="lead">大勢で話し合うと、たいてい次の3つでつまずきます。</p><div id="pains"></div></div></section>
+
+<section class="pale"><div class="in"><h2>参加する人は話すだけ。整理の指示は運営する人が出す</h2><div class="lanes" style="margin-top:26px">
+<div><h3>参加する人</h3><ol><li><b>テーマを選ぶ</b>会員登録はいりません。</li><li><b>AIと話す</b>AIは短く返事をして、「いつ」「どこで」「なぜ」とたずね、考えを言葉にする手伝いをします。</li><li><b>みんなの論点を見る</b>集まった課題と解決策、まとめのレポートを読み、気になる論点についてさらに話せます。</li></ol></div>
+<div><h3>運営する人</h3><ol><li><b>テーマを立てる</b>必要なら、AIの話し方もテーマごとに変えられます。</li><li><b>声が集まったら論点を作る</b>管理画面から指示すると、AIが集まった課題をもとに論点を作ります。作り直すと新しい論点に入れ替わり、前の論点はいつでも戻せます。</li><li><b>レポートを作り、次の行動につなげる</b>「意見の共通点と違い」「意見まとめ」「イラスト要約」を論点ごとに作れます。</li></ol></div></div></div></section>
+
+<section class="deep"><div class="in"><h2>ひとつの発言は、中でこう処理される</h2><p class="lead">発言を選ぶと、処理の結果が変わります。</p><div class="pick" id="pick" role="group" aria-label="発言の例"></div><div class="flow" id="flow" aria-live="polite"></div>
+<p class="note">発言、返事、関連度は、説明用に作った例です。このサイトの設定では、関連度が50%以上のときだけ論点と結びつけます。</p></div></section>
+
+<section><div class="in"><h2>内側は「受付・頭脳・記憶」の分業</h2><p class="lead">AIそのものは外部のサービスです。いどばた本体は、何をいつAIに頼み、結果をどうしまうかを受け持ちます。</p>
+<div class="two"><figure><div class="scroll"><svg viewBox="0 0 680 400" role="img" aria-label="画面から入口を通ってバックエンドへ届き、バックエンドが外部のAI、データベース、分析サービスとやりとりする図">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="2"><rect x="10" y="40" width="150" height="80" rx="14"/><rect x="10" y="270" width="150" height="80" rx="14"/><rect x="490" y="20" width="180" height="84" rx="14"/><rect x="490" y="158" width="180" height="84" rx="14"/><rect x="490" y="296" width="180" height="84" rx="14"/></g>
+<rect x="222" y="40" width="46" height="310" rx="14" fill="var(--line)"/><rect x="326" y="130" width="112" height="136" rx="18" fill="#ff7d55"/>
+<g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a)"><path d="M160 80H218"/><path d="M160 310H218"/><path d="M268 198H322"/><path d="M400 130V62H486" marker-start="url(#a)"/><path d="M438 200H486" marker-start="url(#a)"/><path d="M400 266V338H486" marker-start="url(#a)"/></g>
+<g fill="currentColor" text-anchor="middle" font-size="17"><text x="85" y="75">参加者の画面</text><text x="85" y="305">管理画面</text><text x="245" y="180">入</text><text x="245" y="205">口</text><text x="580" y="54">AI</text><text x="580" y="192">データベース</text><text x="580" y="330">分析サービス</text></g>
+<g fill="currentColor" text-anchor="middle" font-size="13.5"><text x="85" y="100">チャット・閲覧</text><text x="85" y="330">論点作成の指示</text><text x="580" y="80">返事・抽出・まとめ</text><text x="580" y="218">会話・課題・論点</text><text x="580" y="356">似た意見を探す・分ける</text><text x="446" y="50">依頼と結果</text></g>
+<g fill="#2a0d03" text-anchor="middle"><text x="382" y="192" font-size="17">バック</text><text x="382" y="214" font-size="17">エンド</text><text x="382" y="240" font-size="13.5">全体の司令塔</text></g>
+</svg></div><figcaption>矢印は情報の流れ。画面が直接AIやデータベースに触ることはなく、必ずバックエンドを通ります。</figcaption></figure>
+<dl><dt>入口（nginx）</dt><dd>参加者に許す操作を絞り、管理用の操作はログイン済みの人だけ通します。</dd><dt>バックエンド（Node.js）</dt><dd>会話を保存し、AIに仕事を頼み、新しく見つかった課題や解決策を画面へすぐ知らせます。</dd><dt>AI（OpenRouter経由）</dt><dd>会話、抽出、紐付け、レポートなど、用途ごとに別のAIモデルを選べます。</dd><dt>データベース（MongoDB）</dt><dd>会話と、そこから取り出した課題・解決策・論点・レポートを保管します。</dd><dt>分析サービス（Python）</dt><dd>文章の意味を数値にして、似た意見を探したりグループに分けたりします。管理画面だけで使います。</dd></dl></div>
+<div class="when"><div><h3>発言のたびに自動で動く</h3><ul><li>AIの返事。すでにある論点と、関連の強い課題・解決策も参考にします</li><li>発言から課題と解決策を取り出す</li><li>取り出したものを、同じテーマで表示中の論点すべてと見比べる</li></ul></div><div><h3>運営する人が指示したときに動く</h3><ul><li>論点づくり。1回に6つをAIに頼み、半分は「どう良くするか」、半分は「それは本当に望ましいか」を問う形にします</li><li>レポート（意見の共通点と違い、意見まとめ、イラスト要約）。ふだんの公開中は、意見がたまった参加者もボタンで更新できます（回数の上限あり）</li><li>似た意見の検索とグループ分け</li></ul></div></div></div></section>
+
+<section class="pale"><div class="in"><h2>便利な反面、知っておきたいこと</h2><ul class="care"><li><b>AIの整理は間違うことがある。</b>言いたかったことが抜けたり、少し違う意味になったりします。大事な判断の前には、人が元の意見に当たる必要があります。</li><li><b>多数決や世論調査ではない。</b>参加した人の声だけが集まります。件数の多さを、世の中全体の割合とは読めません。</li><li><b>会話は外部のAIに送られる。</b>名前や連絡先などの個人情報は書かないのが安全です。</li><li><b>取り出された意見は公開される。</b>会話の全文はほかの参加者には見えませんが、課題や解決策として整理された文は画面に載ります。運営する人は会話も確認できます。</li></ul></div></section>
+
+<details id="engineer"><summary><div class="in"><div><h2>エンジニア向けの解説</h2><p>処理の順番、データ構造、AI呼び出し回数の計算、設計の得失</p></div><span class="tg"><span class="o">開いて読む</span><span class="x">閉じる</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></summary>
+<section class="pale"><div class="in"><h2>要は「会話を正規化するパイプライン」</h2>
+<p class="lead">長くて重複だらけの会話を、独立して読める一文（statement）に変換し、論点との多対多の関係を張る。意見まとめも「意見の共通点と違い」も、生の会話ではなくこの一文から作ります。AIは生成役というより、非構造データをテーブルに落とす変換器として使われています。</p>
+<div class="facts"><div><b>一文単位</b><p>会話が何往復でも、後段の入力は短い文のリストで済みます。</p></div><div><b>関係に理由がつく</b><p>紐付けごとに種類、関連度、AIの判断理由を保存します。</p></div><div><b>何度でも作り直せる</b><p>レポートは、版番号を上げて新しく保存します。論点は新しい組がそろってから入れ替え、前の組は非表示で残します。</p></div></div></div></section>
+
+<section><div class="in"><h2>返事だけ同期、残りは返したあとに走る</h2><p class="lead">参加者が待つのはAI呼び出し1回分だけ。重い抽出と紐付けはHTTPの応答と切り離し、結果はSocket.IOで届けます。</p>
+<div class="two"><figure><div class="scroll"><svg viewBox="0 0 700 560" role="img" aria-label="発言の送信からAIの返事までは同期、抽出と紐付けは応答後に非同期で走るシーケンス図">
+<g stroke="currentColor" stroke-width="1.5" opacity=".4"><path d="M80 50V545M280 50V545M460 50V545M630 50V545"/></g>
+<rect x="8" y="262" width="684" height="284" rx="14" fill="#ff7d55" opacity=".14"/>
+<g fill="var(--water)"><rect x="20" y="12" width="120" height="38" rx="10"/><rect x="210" y="12" width="140" height="38" rx="10"/><rect x="400" y="12" width="120" height="38" rx="10"/><rect x="570" y="12" width="120" height="38" rx="10"/></g>
+<g fill="#fff" text-anchor="middle" font-size="16"><text x="80" y="37">画面</text><text x="280" y="37">バックエンド</text><text x="460" y="37">MongoDB</text><text x="630" y="37">AI</text></g>
+<g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a)"><path d="M80 90H276"/><path d="M460 126H284"/><path d="M280 162H626"/><path d="M630 192H284"/><path d="M280 220H456"/><path d="M280 246H84"/><path d="M280 312H626"/><path d="M630 344H284"/><path d="M280 376H456"/><path d="M280 408H84"/><path d="M280 452H626"/><path d="M280 488H456"/><path d="M280 524H84"/></g>
+<g fill="currentColor" font-size="13.5"><text x="92" y="82">発言をPOST</text><text x="304" y="117">論点と関連する一文</text><text x="292" y="154">履歴＋参考資料</text><text x="520" y="186">返事</text><text x="292" y="213">会話を保存</text><text x="104" y="238">200 返事</text><text x="20" y="286">ここから非同期（setTimeout）</text><text x="292" y="304">最新の発言から抽出</text><text x="480" y="338">追加と更新のJSON</text><text x="292" y="369">課題・解決策を保存</text><text x="104" y="400">new-extraction</text><text x="292" y="444">論点の数だけ順番に判定</text><text x="292" y="481">紐付けを保存</text><text x="104" y="516">extraction-update</text></g>
+</svg></div><figcaption>色の付いた範囲は、応答を返したあとの処理。</figcaption></figure>
+<dl><dt>「最新の発言だけ」を抽出対象にする</dt><dd>履歴は文脈として全部渡しつつ、対象の発言に印を付けます。すでに取り出した一文もIDつきで渡すので、言い直しを、追加ではなく更新として返せます。</dd><dt>更新は楽観ロック。ただし守備範囲は狭い</dt><dd><code>{_id, version}</code> で条件付き更新し、版が違えば書きません。ただ、版を読むのはAIの応答を受け取ったあとです。防げるのは書き込み直前の衝突だけで、連投で抽出が並走すると、古い会話をもとにした結果があとから勝つ余地が残ります。</dd><dt>イベントはテーマとスレッドの部屋へ</dt><dd>同じテーマを開いている全員の画面に、新しい課題が増えていきます。会話の持ち主をたどれるIDは、送る前に落とします。</dd></dl></div></div></section>
+
+<section class="pale"><div class="in"><h2>中心は、理由つきの中間テーブル</h2><p class="lead">QuestionLinkが、課題・解決策と論点を多対多で結びます。ここが分析の土台であり、チャットの検索インデックスも兼ねています。</p>
+<figure><div class="scroll"><svg viewBox="0 0 960 300" style="min-width:820px" role="img" aria-label="ChatThreadからProblemとSolutionが生まれ、QuestionLinkを介してSharpQuestionと結ばれ、そこからレポートが作られるデータモデル">
+<g fill="var(--bg)" stroke="currentColor" stroke-width="2"><rect x="8" y="90" width="190" height="120" rx="14"/><rect x="262" y="20" width="180" height="104" rx="14"/><rect x="262" y="176" width="180" height="104" rx="14"/><rect x="730" y="20" width="222" height="104" rx="14"/><rect x="730" y="176" width="222" height="104" rx="14"/></g><rect x="506" y="78" width="164" height="144" rx="14" fill="#ff7d55"/>
+<g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a)"><path d="M198 130L258 84"/><path d="M198 170L258 216"/><path d="M506 126L446 84"/><path d="M506 174L446 216"/><path d="M670 120L726 84"/><path d="M841 124V172"/></g>
+<g fill="currentColor" font-size="17"><text x="24" y="120">ChatThread</text><text x="278" y="50">Problem（課題）</text><text x="278" y="206">Solution（解決策）</text><text x="746" y="50">SharpQuestion（論点）</text><text x="746" y="206">レポート類</text></g>
+<g fill="currentColor" font-size="13.5"><text x="24" y="146">userId</text><text x="24" y="168">messages[]</text><text x="24" y="190">取り出した一文のID</text><text x="278" y="76">statement</text><text x="278" y="98">version / 出どころ</text><text x="278" y="232">statement</text><text x="278" y="254">version / 出どころ</text><text x="746" y="76">現状と、望む状態の問い</text><text x="746" y="98">tagLine / tags</text><text x="746" y="230">意見の共通点と違い</text><text x="746" y="249">意見まとめ・イラスト要約</text><text x="746" y="268">version</text><text x="852" y="154">材料になる</text></g>
+<g fill="#2a0d03"><text x="522" y="108" font-size="17">QuestionLink</text><g font-size="13.5"><text x="522" y="136">linkType</text><text x="522" y="158">relevanceScore</text><text x="522" y="180">rationale</text><text x="522" y="202">（AIの判断理由）</text></g></g>
+</svg></div><figcaption>照合は同じテーマの中だけで行います。linkTypeは「課題が問いを生む」と「解決策が問いに答える」の2種類。</figcaption></figure>
+<div class="when"><div><h3>ベクトル検索を使わないRAG</h3><p>チャットの参考資料は、類似度検索ではなくこの表から引きます。論点ごとに関連度80%以上の課題と解決策を、それぞれ最大10件<b>ランダムに</b>選んで渡します。人によって違う意見に出会うので、同じ話ばかりに偏りにくくなります。論点のページから話すときは、関連度の高い順に最大15件ずつです。</p></div><div><h3>どちらが先でも、全組み合わせがそろう</h3><p>新しい一文が来たら表示中の論点すべてと、新しい論点ができたら既存の一文すべてと照合します。起点が両側にあるので、論点を一つも作らずに意見を集め始め、あとから作っても照合されます（AI呼び出しが失敗した組を除く）。照合が終わるまで、その論点のレポートは作れません。</p></div></div></div></section>
+
+<section class="deep"><div class="in"><h2>AI呼び出しの山は、論点づくりで一気に来る</h2><p class="lead">照合は一組ずつAIに聞く総当たりです。数を動かすと、呼び出し回数の伸び方が分かります。</p>
+<div class="calc"><div><label for="rq">テーマにある論点 <output id="oq"></output></label><input type="range" id="rq" min="0" max="36" step="1" value="6"><label for="rn">集まった課題と解決策 <output id="on"></output></label><input type="range" id="rn" min="10" max="1000" step="10" value="180"><label for="rk">1発言から取り出す数 <output id="ok"></output></label><input type="range" id="rk" min="0" max="3" step="1" value="1"></div><div id="cost" aria-live="polite"></div></div>
+<p class="note">失敗時の再試行は含めていません。</p></div></section>
+
+<section><div class="in"><h2>良い割り切りと、その代わりに引き受けたもの</h2><div id="trade" style="margin-top:22px"></div>
+</div></section>
+</details>
+<footer><div class="in"><h2>誰でも使って直せる、公開されたソフト</h2><p>いどばたは「デジタル民主主義2030」が進めるオープンソースソフトウェアで、GPL-3.0のもとで利用・改変・再配布できます。このページで説明したのは、意見を集めて論点にする「いどばたビジョン」です。ほかに、公開した施策案への改善提案を受け付ける「いどばた政策」があります。</p><p><a href="/">いどばたを開いて話してみる</a>　<a href="https://github.com/digitaldemocracy2030/idobata">元のソースコードを見る</a></p></div></footer>
+<script>{
+const $=i=>document.getElementById(i);
+$('pains').innerHTML=[
+['意見が多すぎて、整理しきれない','読むだけで力尽き、集めたまま終わってしまう。','発言のたびに、AIが課題と解決策を抜き出す','長い会話も、ひとつずつ短い文になって残ります。'],
+['声の大きい人の意見ばかりが残る','会議で話すのが苦手な人の考えは埋もれやすい。','一人ずつ、AIと自分のペースで話せる','人前で話す必要がなく、うまく言えない部分はAIが質問して引き出します。'],
+['集めた意見を、次にどう生かすか見えない','感想の一覧だけでは、何を決めればいいか分からない。','ばらばらの声を「論点」に束ねる','論点ごとに課題、解決策、意見の分かれ目が並び、話し合いの出発点になります。']
+].map(p=>`<div class="pain"><div><h3>${p[0]}</h3><p>${p[1]}</p></div><b aria-hidden="true">→</b><div><h3>${p[2]}</h3><p>${p[3]}</p></div></div>`).join('');
+const Q=['バスが減っても、誰もが通院や買い物に行けるようにするには？','夜でも安心して出歩ける町にするには？'];
+const D=[
+{n:'困りごとを話す',say:'バスが1日3本になって、母が病院に行くのに半日かかるんです。',ai:'半日は大変ですね。行きと帰り、どちらの待ち時間が長いのでしょうか？',out:[['課題','車を運転しない高齢者は、バスの減便で通院に半日かかり、大きな負担になっている。']],r:[92,15]},
+{n:'アイデアを出す',say:'近所の人の車に相乗りできる仕組みがあれば、夜の帰りも助かると思う。',ai:'いいですね。知らない人の車に乗る不安は、どうすれば減らせそうですか？',out:[['解決策','近所の人どうしが相乗りできる仕組みを作り、バスのない時間帯の移動を助ける。']],r:[88,61]},
+{n:'あいまいに話す',say:'なんか、いろいろ不便だよね。',ai:'そう感じるのは、どんな場面が多いですか？ 移動や買い物など、思い浮かぶものからで大丈夫です。',out:[],r:null}];
+$('pick').innerHTML=D.map((d,i)=>`<button id="ex${i}" data-i="${i}">${d.n}</button>`).join('');
+const box=(h,s,b)=>`<div><h3>${h}</h3><small>${s}</small>${b}</div>`;
+const show=i=>{const d=D[i];
+document.querySelectorAll('#pick button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+$('flow').innerHTML=box('発言する','参加者',`<p>「${d.say}」</p>`)+box('返事をする','AIがその場で',`<p>「${d.ai}」</p>`)+
+box('取り出す','返事のあと、AIが裏側で',d.out.length?d.out.map(o=>`<div class="item"><span class="tag ${o[0]==='解決策'?'s':''}">${o[0]}</span><p>${o[1]}</p></div>`).join(''):'<p>まだ何も取り出しません。情報が足りないときは、無理に課題を作らないようAIに指示しています。</p>')+
+box('論点と結ぶ','AIが論点ごとに関連度を判定',d.r?Q.map((q,k)=>`<div class="item"><p>${q}</p><div class="bar ${d.r[k]<50?'no':''}"><i style="width:${d.r[k]}%"></i></div><span class="rel">関連度 ${d.r[k]}%・${d.r[k]<50?'結びつけない':'結びつける'}</span></div>`).join(''):'<p>結ぶものがないので、ここでは何も起きません。会話が続いて具体的になれば、次の発言から取り出されます。</p>')};
+$('pick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)});
+show(1);
+const eng=$("engineer"),openEng=()=>{if(location.hash==="#engineer")eng.open=true};
+// 上のリンクからは、そこまでスクロールして見せてから開く（動きを減らす設定の人には、すぐ開く）
+document.querySelector('a[href="#engineer"]').addEventListener("click",e=>{
+if(eng.open||matchMedia("(prefers-reduced-motion: reduce)").matches){eng.open=true;return}
+e.preventDefault();history.pushState(null,"","#engineer");
+const go=()=>eng.scrollIntoView({behavior:"smooth",block:"start"});
+let last=-1,still=0;const t0=performance.now();
+const wait=()=>{still=scrollY===last?still+1:0;last=scrollY;
+if(still<8&&performance.now()-t0<4000)return requestAnimationFrame(wait);
+eng.open=true;for(const c of eng.children)if(c.tagName!=="SUMMARY")c.animate({opacity:[0,1],transform:["translateY(24px)","none"]},{duration:450,easing:"ease-out"});
+go()};
+go();requestAnimationFrame(wait)});
+addEventListener("hashchange",openEng);openEng();
+$("trade").innerHTML=[
+["AIに総当たりで判定させる","関係の種類と理由まで残り、人があとから確かめられる。言葉が似ていなくても結びつけられる。","呼び出しが「論点×一文」で増える。"],
+["裏側の処理を同じプロセスの中で走らせる","キュー用のサーバーがいらず、小さく始められる。","処理中に再起動すると、その分の抽出や紐付けは失われ、自動ではやり直されない。"],
+["返事ができてから、会話をまとめて保存する","返事のない中途半端な会話が残らない。","AIの呼び出しが失敗すると、参加者の発言も保存されない。"],
+["論点は足さずに、まるごと入れ替える","作り直しても似た論点が並ばない。途中で失敗したら、今の論点がそのまま残る。","新しい論点は意見との照合もレポートも一からになり、そのぶんAIの呼び出しが増える。"],
+["会員登録の代わりに、ブラウザのUUIDで見分ける","思い立ったらすぐ話せる。連絡先も預からない。","端末やブラウザを替えると別人になり、続きを開けない。"],
+["イラスト要約はAIが書いたHTMLをそのまま使う","決まった型に縛られない、内容に合った図になる。","AIの出力は信用できないので、スクリプトを禁じたsandboxつきのiframeに閉じ込めている。"]
+].map(t=>`<div class="tr"><h3>${t[0]}</h3><p><small>効いていること</small>${t[1]}</p><p><small>引き受けたもの</small>${t[2]}</p></div>`).join("");
+const n=x=>x.toLocaleString("ja-JP");
+const calc=()=>{const q=+$("rq").value,m=+$("rn").value,k=+$("rk").value;
+$("oq").textContent=q+"個";$("on").textContent=n(m)+"件";$("ok").textContent=k+"件";
+const a=2+k*q,b=1+6*m,w=v=>v/6001*100;
+$("cost").innerHTML=[["発言1回",a,"返事1 ＋ 抽出1 ＋ 取り出した数 × 論点数",""],["論点を新しく6つ作る",b,"生成1 ＋ 6 × 課題と解決策の数。同時に動くのは、紐付け全体で最大20本","hot"]].map(r=>`<div class="c ${r[3]}"><div><span>${r[0]}</span><b>${n(r[1])}回</b></div><div class="bar"><i style="width:${w(r[1])}%"></i></div><small>${r[2]}</small></div>`).join("")};
+for(const i of ["rq","rn","rk"])$(i).addEventListener("input",calc);calc();
+}</script></body></html>

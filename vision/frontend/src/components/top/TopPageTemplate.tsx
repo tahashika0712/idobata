@@ -4,12 +4,14 @@ import BreadcrumbView from "../common/BreadcrumbView";
 import FeaturedQuestionsSection from "../home/FeaturedQuestionsSection";
 import OpinionsSection from "../home/OpinionsSection";
 import QuestionsTable from "../home/QuestionsTable";
+import ThemesSection, { type ThemesSectionTheme } from "../home/ThemesSection"; // [tahashika]
 
 export interface TopPageTemplateProps {
   latestQuestions?: {
     _id: string;
     questionText: string;
     tagLine?: string;
+    emoji?: string; // [tahashika]
     tags?: string[];
     themeId?: string;
     issueCount?: number;
@@ -19,11 +21,13 @@ export interface TopPageTemplateProps {
     createdAt?: string;
   }[];
   latestOpinions?: Opinion[];
+  latestThemes?: ThemesSectionTheme[]; // [tahashika]
 }
 
 const TopPageTemplate = ({
   latestQuestions = [],
   latestOpinions = [],
+  latestThemes = [], // [tahashika]
 }: TopPageTemplateProps) => {
   const maxFeaturedQuestions = 70;
   const featuredQuestions = latestQuestions
@@ -32,10 +36,11 @@ const TopPageTemplate = ({
       title: q.questionText,
       description: q.tagLine || `${q.questionText.substring(0, 100)}...`,
       participantCount: q.uniqueParticipantCount || 0,
-      commentCount: q.issueCount || 0 + (q.solutionCount || 0),
+      commentCount: (q.issueCount || 0) + (q.solutionCount || 0),
       likeCount: q.likeCount || 0,
       themeId: q.themeId,
       tags: q.tags || [],
+      emoji: q.emoji,
     }))
     .sort(
       (a, b) =>
@@ -56,6 +61,9 @@ const TopPageTemplate = ({
 
       <HeroSection latestQuestions={latestQuestions} />
 
+      {/* [tahashika] 議論テーマ一覧 */}
+      <ThemesSection themes={latestThemes} />
+
       <OpinionsSection opinions={latestOpinions} />
 
       <FeaturedQuestionsSection questions={featuredQuestions} />
@@ -70,9 +78,10 @@ const TopPageTemplate = ({
           lastUpdated: q.createdAt || new Date().toISOString(),
           themeId: q.themeId,
           tagLine: q.tagLine,
+          emoji: q.emoji,
           description: q.tagLine || `${q.questionText.substring(0, 100)}...`,
           participantCount: q.uniqueParticipantCount || 0,
-          commentCount: q.issueCount || 0 + (q.solutionCount || 0),
+          commentCount: (q.issueCount || 0) + (q.solutionCount || 0),
         }))}
       />
     </div>

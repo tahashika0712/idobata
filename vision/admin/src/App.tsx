@@ -5,7 +5,11 @@ import Header from "./components/layout/Header";
 import MainContent from "./components/layout/MainContent";
 import Sidebar from "./components/layout/Sidebar";
 import { AuthProvider } from "./contexts/AuthContext";
+import AccessSettings from "./pages/AccessSettings"; // [tahashika]
+import AiModelSettings from "./pages/AiModelSettings"; // [tahashika]
+import AiUsage from "./pages/AiUsage"; // [tahashika]
 import Dashboard from "./pages/Dashboard";
+import ErrorMonitor from "./pages/ErrorMonitor"; // [tahashika]
 import Login from "./pages/Login";
 import SiteConfigEdit from "./pages/SiteConfigEdit";
 import ThemeClustering from "./pages/ThemeClustering";
@@ -14,6 +18,7 @@ import ThemeEdit from "./pages/ThemeEdit";
 import ThemeEmbedding from "./pages/ThemeEmbedding";
 import ThemeList from "./pages/ThemeList";
 import ThemeVectorSearch from "./pages/ThemeVectorSearch";
+import UsageStats from "./pages/UsageStats"; // [tahashika]
 
 const App: React.FC = () => {
   return (
@@ -25,7 +30,7 @@ const App: React.FC = () => {
             path="/*"
             element={
               <ProtectedRoute>
-                <div className="flex flex-col h-screen">
+                <div className="flex flex-col h-dvh">
                   <Header />
                   <div className="flex flex-1 overflow-hidden">
                     <Sidebar />
@@ -54,6 +59,15 @@ const App: React.FC = () => {
                           path="/siteConfig/edit"
                           element={<SiteConfigEdit />}
                         />
+                        {/* [tahashika] */}
+                        <Route
+                          path="/ai-models"
+                          element={<AiModelSettings />}
+                        />
+                        <Route path="/access" element={<AccessSettings />} />
+                        <Route path="/errors" element={<ErrorMonitor />} />
+                        <Route path="/usage" element={<UsageStats />} />
+                        <Route path="/ai-usage" element={<AiUsage />} />
                       </Routes>
                     </MainContent>
                   </div>

@@ -60,6 +60,7 @@ describe("llmService", () => {
       expect(mockCreate).toHaveBeenCalledTimes(1);
       expect(mockCreate).toHaveBeenCalledWith({
         model: "google/gemini-3.8-flash", // Default model
+        max_tokens: 8192, // [tahashika] 出力の上限
         messages: messages,
       });
       expect(response).toBe("Test response");
@@ -77,6 +78,7 @@ describe("llmService", () => {
       expect(mockCreate).toHaveBeenCalledTimes(1);
       expect(mockCreate).toHaveBeenCalledWith({
         model: "google/gemini-3.8-flash",
+        max_tokens: 8192, // [tahashika] 出力の上限
         messages: [
           {
             role: "user",
@@ -194,6 +196,7 @@ describe("llmService", () => {
       expect(mockCreate).toHaveBeenCalledTimes(1);
       expect(mockCreate).toHaveBeenCalledWith({
         model: "google/gemini-3.8-flash", // Default model for testLLM
+        max_tokens: 8192, // [tahashika] 出力の上限
         messages: [{ role: "user", content: "Hello!" }],
       });
       expect(result).toBe(mockResponseContent);

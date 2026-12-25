@@ -99,11 +99,12 @@ describe("いどばたビジョンの通しの流れ", () => {
     await request(app)
       .post(`/api/themes/${themeId}/generate-questions`)
       .set("Authorization", auth)
-      .expect(202);
+      .expect(200); // [tahashika] 生成が終わってから返す
     const questions = await request(app)
       .get(`/api/themes/${themeId}/questions`)
       .expect(200);
     expect(questions.body.map((q) => q.questionText)).toEqual([FAKE.question]);
+    expect(questions.body[0].emoji).toBe(FAKE.emoji); // [tahashika]
 
     // 生成の後、課題と解決策が重要論点に結び付く（linkingWorker）
     const questionId = questions.body[0]._id;

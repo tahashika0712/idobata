@@ -2,6 +2,7 @@ import {
   BookOpen,
   HeartHandshake,
   Home,
+  Lightbulb,
   Menu,
   UserRound,
   X,
@@ -34,11 +35,20 @@ const NAV_ITEMS = [
     to: "/howto",
   },
   {
+    // [tahashika] 解説ページ（public/shikumi/index.html）。React の外にあるので別タブで開く
+    label: "しくみ",
+    icon: Lightbulb,
+    to: "/shikumi",
+    newTab: true,
+  },
+  {
     label: "マイページ",
     icon: UserRound,
     to: "/mypage",
   },
 ];
+
+const NEW_TAB = { target: "_blank", rel: "noopener noreferrer" };
 
 const Header: React.FC = () => {
   const location = useLocation();
@@ -78,10 +88,11 @@ const Header: React.FC = () => {
 
         {/* PCナビゲーション */}
         <nav className="hidden md:flex gap-3">
-          {NAV_ITEMS.map(({ label, icon: Icon, to }) => (
+          {NAV_ITEMS.map(({ label, icon: Icon, to, newTab }) => (
             <Link
               key={label}
               to={to}
+              {...(newTab && NEW_TAB)}
               className={`flex flex-col items-center gap-1 group w-[58px] ${
                 location.pathname === to ? "text-[#27272A]" : "text-[#27272A]"
               }`}
@@ -124,10 +135,11 @@ const Header: React.FC = () => {
 
               {/* メニュー項目 */}
               <nav className="flex flex-col gap-6 px-6 mt-12">
-                {NAV_ITEMS.map(({ label, icon: Icon, to }) => (
+                {NAV_ITEMS.map(({ label, icon: Icon, to, newTab }) => (
                   <SheetClose key={label} asChild>
                     <Link
                       to={to}
+                      {...(newTab && NEW_TAB)}
                       className="flex items-center gap-3 text-base font-bold tracking-[0.025em] text-[#27272A] hover:text-[#2D80FF] leading-8"
                     >
                       <Icon className="w-8 h-8 stroke-2 text-[#60A5FA]" />

@@ -6,6 +6,10 @@ import {
   getThreadMessagesByTheme,
   handleNewMessageByTheme,
 } from "../controllers/chatController.js";
+import {
+  getReflection,
+  postReflection,
+} from "../controllers/reflectionController.js"; // [tahashika]
 import { createChatLimiters } from "../middleware/rateLimit.js";
 
 const router = express.Router({ mergeParams: true });
@@ -22,5 +26,9 @@ router.get("/thread", getThreadByUserAndTheme);
 
 // 新しいエンドポイント: question IDとuser IDでスレッドを取得 (question-specific chats)
 router.get("/thread-by-question", getThreadByUserAndQuestion);
+
+// [tahashika] 自分の意見をレポートに反映するボタン
+router.get("/reflection", getReflection);
+router.post("/reflection", postReflection);
 
 export default router;

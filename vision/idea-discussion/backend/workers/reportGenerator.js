@@ -104,7 +104,9 @@ Please provide the output as a JSON object with "introduction" and "issues" keys
     ];
 
     console.log("[ReportGenerator] Calling LLM to generate report example...");
-    const llmResponse = await callLLM(messages, true, PRO_LLM_MODEL);
+    const llmResponse = await callLLM(messages, true, PRO_LLM_MODEL, {
+      purpose: "report", // [tahashika] 費用の記録用
+    });
 
     if (
       !llmResponse ||
@@ -138,6 +140,8 @@ Please provide the output as a JSON object with "introduction" and "issues" keys
       questionId: questionId,
       introduction: llmResponse.introduction,
       issues: llmResponse.issues,
+      sourceProblemIds: problemIds, // [tahashika]
+      sourceSolutionIds: solutionIds, // [tahashika]
       version: nextVersion,
     });
 

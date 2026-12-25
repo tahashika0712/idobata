@@ -5,6 +5,7 @@ import QuestionLink from "../models/QuestionLink.js";
 import SharpQuestion from "../models/SharpQuestion.js";
 import Solution from "../models/Solution.js";
 import Theme from "../models/Theme.js";
+import { visibleOnly } from "../models/questionVisibility.js"; // [tahashika]
 import { getUser } from "./userController.js";
 
 /**
@@ -18,17 +19,32 @@ export const getTopPageData = async (req, res) => {
       .sort({ createdAt: -1 })
       .limit(100);
 
-    const questions = await SharpQuestion.find()
+    // [tahashika] 非アクティブ（非公開）テーマの論点・意見はトップページに出さない
+    const activeThemeIds = (
+      await Theme.find({ isActive: true }).select("_id").lean()
+    ).map((t) => t._id);
+    const activeOnly = { themeId: { $in: activeThemeIds } };
+
+    const questions = await SharpQuestion.find({
+      ...activeOnly,
+      ...visibleOnly,
+    })
       .sort({ createdAt: -1 })
       .limit(100); // Increased to get more questions
 
+    // [tahashika] 意見に添える論点も、表示中のものだけにする
+    const visibleQuestionIds = await SharpQuestion.distinct("_id", {
+      ...activeOnly,
+      ...visibleOnly,
+    });
+
     // Get latest problems and solutions
-    const latestProblems = await Problem.find()
+    const latestProblems = await Problem.find(activeOnly)
       .sort({ createdAt: -1 })
       .limit(15)
       .populate("themeId");
 
-    const latestSolutions = await Solution.find()
+    const latestSolutions = await Solution.find(activeOnly)
       .sort({ createdAt: -1 })
       .limit(15)
       .populate("themeId");
@@ -46,6 +62,7 @@ export const getTopPageData = async (req, res) => {
       allOpinions.map(async (opinion) => {
         // Find which sharp question this opinion is linked to
         const questionLink = await QuestionLink.findOne({
+          questionId: { $in: visibleQuestionIds },
           linkedItemId: opinion._id,
           linkedItemType: opinion.type,
         }).populate("questionId");
@@ -76,6 +93,7 @@ export const getTopPageData = async (req, res) => {
           id: opinion._id,
           type: opinion.type,
           text: opinion.statement,
+          emoji: opinion.emoji, // [tahashika]
           authorName,
           questionTitle:
             questionLink?.questionId?.questionText ||
@@ -93,6 +111,7 @@ export const getTopPageData = async (req, res) => {
     const enhancedThemes = await Promise.all(
       themes.map(async (theme) => {
         const keyQuestionCount = await SharpQuestion.countDocuments({
+          ...visibleOnly,
           themeId: theme._id,
         });
 
@@ -104,6 +123,7 @@ export const getTopPageData = async (req, res) => {
           _id: theme._id,
           title: theme.title,
           description: theme.description || "",
+          emoji: theme.emoji, // [tahashika]
           slug: theme.slug,
           keyQuestionCount,
           commentCount,

@@ -49,6 +49,7 @@ const publicWrites = new Set([
   "POST /api/auth/login",
   "POST /api/auth/initialize",
   "POST /api/themes/:themeId/chat/messages",
+  "POST /api/themes/:themeId/chat/reflection", // [tahashika] 回数は services/reflection.js で制限する
   "POST /api/likes/:targetType/:targetId",
   "PUT /api/users/:userId",
   "POST /api/users/:userId/profile-image",

@@ -1,0 +1,96 @@
+# いどばたビジョンを 1 台の PC で動かして公開する構成
+
+この改変版を、Windows の PC 1 台の Docker Desktop で動かし、Cloudflare Tunnel でインターネットに公開するための一式です。ルーターのポートを開ける必要はありません。
+
+公式の本番構成は [`deploy/vision`](../vision) と [docs/production-setup.md](../../docs/production-setup.md) にあります。クラウドのサーバーなどに置くときは、そちらも読んでください。ただし、改変版の「利用状況」の画面は、このフォルダの構成でだけ動きます。
+
+## 仕組み
+
+```
+インターネット ─ Cloudflare ─(Tunnel)─ cloudflared ─ gateway(nginx) ─┬─ web     (利用者画面)
+                                                                       ├─ admin   (管理画面)
+                                                                       ├─ stats   (利用状況の集計)
+                                                                       └─ backend (API / Socket.io) ─┬─ mongo
+                                                                                                      └─ python-service (分析用)
+```
+
+- 公開 = `cloudflared` コンテナを動かすこと。止めれば、アプリは PC の中で動いたまま、外からは見えなくなります。
+- PC か Docker が止まっている間は、サイトも止まります。
+
+| URL | 中身 |
+|---|---|
+| http://localhost:8080 | 利用者画面 |
+| http://localhost:8081 | 管理画面 |
+| http://localhost:8082 | 利用状況（ログイン不要。インターネットには出さないこと） |
+
+## 手元で動かす
+
+1. `.env.example` を `.env` にコピーし、`OPENROUTER_API_KEY`・`JWT_SECRET`・`ADMIN_BOOTSTRAP_TOKEN` を設定します。公開しないうちは、`PUBLIC_URL` と `ADMIN_URL` を空にします。
+2. このフォルダで起動します。
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+3. 最初の管理者を作ります。インターネット経由ではできないので、この PC で実行します。
+
+   ```bash
+   curl -X POST http://localhost:8081/api/auth/initialize \
+     -H "Content-Type: application/json" \
+     -H "x-admin-bootstrap-token: .env の ADMIN_BOOTSTRAP_TOKEN の値" \
+     -d '{"email":"admin@example.com","password":"十分に長いパスワード","name":"admin"}'
+   ```
+
+4. `.env` の `ADMIN_BOOTSTRAP_TOKEN` を空に戻し、`docker compose up -d` を実行します。
+
+## インターネットに公開する
+
+Cloudflare で管理しているドメインが必要です。
+
+```bash
+cloudflared tunnel login
+cloudflared tunnel create idobata
+cloudflared tunnel route dns idobata idobata.example.com
+cloudflared tunnel route dns idobata idobata-admin.example.com
+```
+
+1. できた `<トンネルの ID>.json` を `cloudflared/credentials.json` にコピーします。
+2. `cloudflared/config.example.yml` を `cloudflared/config.yml` にコピーし、トンネルの ID とドメインを書き換えます。
+3. `.env` の `PUBLIC_URL` と `ADMIN_URL` に、公開する URL を設定します。
+4. `scripts/publish.ps1` を実行します。ビルドと起動、トンネルの接続、外から開けるかの確認までを行います。
+
+停止は `scripts/unpublish.ps1` です。`.env`・`credentials.json`・`config.yml` は Git に入りません。
+
+公開する前に、OpenRouter の管理画面で利用上限を設定してください。チャットは誰でも送れるので、回数制限だけでは費用の上限になりません。
+
+## スクリプト（Windows PowerShell）
+
+| ファイル | すること |
+|---|---|
+| `scripts/start-local.ps1` | 公開せずに起動する |
+| `scripts/publish.ps1` / `unpublish.ps1` | 公開する / 公開を止める。別の PC が同じドメインで公開中なら中止する |
+| `scripts/backup.ps1` | 全データを `%USERPROFILE%\idobata-backups` に保存する。`-Install` で毎日 4:00 に自動実行、`-CopyTo <フォルダ>` で zip を別の場所にもコピーする |
+| `scripts/restore.ps1` | バックアップから戻す。ボリュームが全部消えた後でも使える。`-From` で zip を指定、`-Only stats` などで一部だけ戻す |
+| `scripts/apply-passwords.ps1` | `admin-credentials.txt`（`メール:` と `パスワード:` の 2 行。Git 管理外）のパスワードを管理者アカウントに反映する |
+| `scripts/build-dashboard.ps1` | 利用状況をデスクトップから開く小さなアプリを作る |
+
+バックアップには会話の全文が入ります。保存先やコピー先を共有しないでください。`.env` と `cloudflared` の認証情報は、バックアップに入りません。
+
+## 入口（nginx）での制限
+
+アプリ側の認証に加えて、`nginx/gateway.conf` でも絞っています。
+
+- **利用者画面**：書き込みは、利用者画面が使う API だけを通します。管理用の API は出しません。
+- **管理画面**：API は、ログイン済みかどうかを毎回確認してから通します。ログインには回数制限があります。
+- **画像**：アップロードされたものは、画像の拡張子だけを、スクリプトが動かないヘッダを付けて配信します。
+- **共通**：`http://` で来たアクセスは `https://` に転送し、セキュリティ用のヘッダを付けます。
+
+チャットの回数制限は、管理画面の「公開・アクセス設定」で変えます。アプリ標準の回数制限は、二重にならないよう `compose.yml` で切っています。
+
+## 利用状況の集計
+
+- gateway が専用のアクセスログを書き、`stats` コンテナが集計して SQLite に保存します。
+- 端末の ID と IP アドレスは、元に戻せない形（ハッシュ）にして保存します。集計が済んだ生のログは、5MB を超えると空にします。
+- 管理画面・ボット・この PC からの直接アクセスは、人数に数えません。自分の確認を数えたくないときは `/preview` から開くと、そのブラウザは 24 時間数えません。
+- ボットのアクセスとエラーは別に残します（最大 50 万件）。
+- テストは `stats` フォルダで `node --test` です。

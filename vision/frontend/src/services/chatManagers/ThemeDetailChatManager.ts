@@ -1,3 +1,8 @@
+import {
+  type OpinionOrigin,
+  REACTION_LABELS,
+  originNotice,
+} from "../../lib/tahashika/opinionReaction";
 import { apiClient } from "../../services/api/apiClient";
 import { chatSendErrorText } from "../../services/api/apiError";
 import { socketClient } from "../../services/socket/socketClient";
@@ -28,6 +33,7 @@ export class ThemeDetailChatManager {
   private unsubscribeNewExtraction?: () => void;
   private unsubscribeExtractionUpdate?: () => void;
   private userId: string;
+  private historyLoaded: Promise<void>; // [tahashika]
 
   constructor(options: ThemeDetailChatManagerOptions) {
     this.themeId = options.themeId;
@@ -36,7 +42,7 @@ export class ThemeDetailChatManager {
     this.onNewExtraction = options.onNewExtraction;
     this.userId = options.userId;
 
-    this.loadChatHistory().then(() => {
+    this.historyLoaded = this.loadChatHistory().then(() => {
       if (this.threadId) {
         this.subscribeToExtraction();
       }
@@ -85,14 +91,41 @@ export class ThemeDetailChatManager {
     }
   }
 
-  private async sendMessageToBackend(userMessage: string): Promise<void> {
-    try {
-      const result = await apiClient.sendMessage(
+  // [tahashika] 「寄せられた意見」への反応から対話を始める
+  async startFromOpinion(origin: OpinionOrigin, text: string): Promise<void> {
+    // 履歴を読み込む前に送ると、別のスレッドができてしまうので待つ
+    await this.historyLoaded;
+    this.subscribeToExtraction();
+    await this.addMessage(originNotice(text), "system-message");
+    const userMessage = new UserMessage(REACTION_LABELS[origin.reaction]);
+    this.messages.push(userMessage);
+    this.onNewMessage?.(userMessage);
+    await this.sendToBackend(() =>
+      apiClient.sendOpinionReaction(
+        this.userId,
+        origin,
+        this.themeId,
+        this.threadId
+      )
+    );
+  }
+
+  private sendMessageToBackend(userMessage: string): Promise<void> {
+    return this.sendToBackend(() =>
+      apiClient.sendMessage(
         this.userId,
         userMessage,
         this.themeId,
         this.threadId
-      );
+      )
+    );
+  }
+
+  private async sendToBackend(
+    send: () => ReturnType<typeof apiClient.sendMessage>
+  ): Promise<void> {
+    try {
+      const result = await send();
 
       if (result.isOk()) {
         const { response, threadId } = result.value;
@@ -250,8 +283,16 @@ export class ThemeDetailChatManager {
 
     this.showThemeNotification();
 
-    for (const msg of messages as Array<{ role: string; content: string }>) {
-      const { role, content } = msg;
+    for (const msg of messages as Array<{
+      role: string;
+      content: string;
+      origin?: { statement: string }; // [tahashika]
+    }>) {
+      const { role, content, origin } = msg;
+
+      // [tahashika] どの意見への反応だったかを、読み直したときにも出す
+      if (origin)
+        this.addMessage(originNotice(origin.statement), "system-message");
 
       if (role === "user") {
         const userMessage = new UserMessage(content);

@@ -11,6 +11,7 @@ interface Question {
   lastUpdated: string;
   themeId?: string;
   tagLine?: string;
+  emoji?: string; // [tahashika]
   description?: string;
   participantCount?: number;
   commentCount?: number;
@@ -30,10 +31,10 @@ const QuestionsTable = ({ questions }: QuestionsTableProps) => {
           <div className="flex items-center justify-start gap-4 mb-4">
             <img
               src="/images/home-themes.png"
-              alt="お題リスト"
+              alt="論点リスト"
               className="w-10 h-10"
             />
-            <h2 className="text-2xl font-bold text-gray-900">お題リスト</h2>
+            <h2 className="text-2xl font-bold text-gray-900">論点リスト</h2>
           </div>
         </div>
 
@@ -53,7 +54,15 @@ const QuestionsTable = ({ questions }: QuestionsTableProps) => {
                   <Card className="md:h-[60px] h-auto p-0 border border-blue-400 rounded-lg hover:shadow-sm transition-all duration-200 bg-blue-50">
                     <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between h-full">
                       <div className="w-full md:w-[70%] p-4">
-                        <h3 className="font-bold text-base text-gray-900">
+                        <h3 className="flex items-center gap-2 font-bold text-base text-gray-900">
+                          {question.emoji && (
+                            <span
+                              aria-hidden="true"
+                              className="text-2xl leading-none"
+                            >
+                              {question.emoji}
+                            </span>
+                          )}
                           {question.description}
                         </h3>
                       </div>

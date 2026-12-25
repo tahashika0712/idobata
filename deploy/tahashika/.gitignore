@@ -1,0 +1,10 @@
+admin-credentials.txt
+cloudflared/*.json
+cloudflared/config.yml
+cloudflared/cert.pem
+
+# scripts/build-dashboard.ps1 で作る
+IdobataDashboard.exe
+
+# テスト結果（生成データ・ログ）。手元確認用
+test-reports/

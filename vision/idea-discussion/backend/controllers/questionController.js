@@ -7,7 +7,9 @@ import ReportExample from "../models/ReportExample.js";
 import SharpQuestion from "../models/SharpQuestion.js";
 import Solution from "../models/Solution.js";
 import { withoutSourceOrigin } from "../models/publicFields.js";
+import { visibleOnly } from "../models/questionVisibility.js"; // [tahashika]
 import { getDebateAnalysis } from "../services/debateAnalysisGenerator.js";
+import { startReport } from "../services/generationStatus.js"; // [tahashika]
 import { getVisualReport as getQuestionVisualReport } from "../services/questionVisualReportGenerator.js";
 import { generateDebateAnalysisTask } from "../workers/debateAnalysisGenerator.js";
 import { generateDigestDraft } from "../workers/digestGenerator.js";
@@ -24,7 +26,11 @@ export const getQuestionDetails = async (req, res) => {
   }
 
   try {
-    const question = await SharpQuestion.findById(questionId);
+    // [tahashika] 非表示にした論点は、URL を知っていても見せない
+    const question = await SharpQuestion.findOne({
+      _id: questionId,
+      ...visibleOnly,
+    });
     if (!question) {
       return res.status(404).json({ message: "Question not found" });
     }
@@ -217,16 +223,11 @@ export const triggerDebateAnalysisGeneration = async (req, res) => {
       return res.status(404).json({ message: "Question not found" });
     }
 
-    // Trigger the generation asynchronously (using setTimeout for simplicity)
-    // In production, use a proper job queue (BullMQ, Agenda, etc.)
-    setTimeout(() => {
-      generateDebateAnalysisTask(questionId).catch((err) => {
-        console.error(
-          `[API Trigger] Error during background debate analysis generation for ${questionId}:`,
-          err
-        );
-      });
-    }, 0);
+    // [tahashika] 紐付けの途中や、同じレポートを作成中のときは始めない
+    const refused = startReport("debate", questionId, () =>
+      generateDebateAnalysisTask(questionId)
+    );
+    if (refused) return res.status(409).json({ message: refused });
 
     console.log(
       `[API Trigger] Debate analysis generation triggered for questionId: ${questionId}`
@@ -305,16 +306,11 @@ export const triggerReportGeneration = async (req, res) => {
       return res.status(404).json({ message: "Question not found" });
     }
 
-    // Trigger the generation asynchronously (using setTimeout for simplicity)
-    // In production, use a proper job queue (BullMQ, Agenda, etc.)
-    setTimeout(() => {
-      generateReportExample(questionId).catch((err) => {
-        console.error(
-          `[API Trigger] Error during background report generation for ${questionId}:`,
-          err
-        );
-      });
-    }, 0);
+    // [tahashika] 紐付けの途中や、同じレポートを作成中のときは始めない
+    const refused = startReport("report", questionId, () =>
+      generateReportExample(questionId)
+    );
+    if (refused) return res.status(409).json({ message: refused });
 
     console.log(
       `[API Trigger] Report generation triggered for questionId: ${questionId}`
@@ -349,16 +345,11 @@ export const triggerVisualReportGeneration = async (req, res) => {
       return res.status(404).json({ message: "Question not found" });
     }
 
-    // Trigger the generation asynchronously (using setTimeout for simplicity)
-    // In production, use a proper job queue (BullMQ, Agenda, etc.)
-    setTimeout(() => {
-      generateVisualReport(questionId).catch((err) => {
-        console.error(
-          `[API Trigger] Error during background visual report generation for ${questionId}:`,
-          err
-        );
-      });
-    }, 0);
+    // [tahashika] 紐付けの途中や、同じレポートを作成中のときは始めない
+    const refused = startReport("visual", questionId, () =>
+      generateVisualReport(questionId)
+    );
+    if (refused) return res.status(409).json({ message: refused });
 
     console.log(
       `[API Trigger] Visual report generation triggered for questionId: ${questionId}`
@@ -387,7 +378,11 @@ export const getVisualReport = async (req, res) => {
   }
 
   try {
-    const visualReport = await getQuestionVisualReport(questionId);
+    const visible = await SharpQuestion.exists({
+      _id: questionId,
+      ...visibleOnly,
+    }); // [tahashika]
+    const visualReport = visible && (await getQuestionVisualReport(questionId));
 
     if (!visualReport) {
       return res.status(404).json({ message: "Visual report not found" });
@@ -415,7 +410,10 @@ export const getQuestionsByTheme = async (req, res) => {
   }
 
   try {
-    const questions = await SharpQuestion.find({ themeId }).sort({
+    const questions = await SharpQuestion.find({
+      themeId,
+      ...visibleOnly,
+    }).sort({
       createdAt: -1,
     });
     res.status(200).json(questions);

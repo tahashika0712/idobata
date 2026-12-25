@@ -1,5 +1,7 @@
 # idobata プロジェクト概要
 
+> **これは非公式の改変版です。** [digitaldemocracy2030/idobata](https://github.com/digitaldemocracy2030/idobata) の v1.0 をもとに、2026 年 12 月に tahashika0712 が変更しました。変更点は [CHANGES-tahashika.md](./CHANGES-tahashika.md) にあります。以下は元の説明です。
+
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/digitaldemocracy2030/idobata)
 
 ## 重要なドキュメント

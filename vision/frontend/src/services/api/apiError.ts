@@ -102,10 +102,38 @@ export class ApiError extends Error {
 }
 
 /**
- * チャットの送信に失敗したときに利用者に見せる文。
- * 回数制限のときは、待てば送れることが分かるようにサーバーのメッセージを見せる。
+ * 利用者に見せるエラーコード。意味と対処は管理画面の「エラー確認」に載せている。
+ * サーバーが付けたコード（A・L・S1・C）を優先し、届かなかったときだけ画面側で決める。
  */
-export const chatSendErrorText = (error?: ApiError): string =>
-  error?.type === ApiErrorType.RATE_LIMITED
-    ? error.message
-    : "メッセージの送信中にエラーが発生しました。";
+export const errorCodeOf = (error?: ApiError): string => {
+  const code = (error?.data as { code?: unknown } | undefined)?.code;
+  if (typeof code === "string") return code;
+  if (error?.type === ApiErrorType.TIMEOUT_ERROR) return "N2";
+  if (
+    error?.type === ApiErrorType.NETWORK_ERROR ||
+    error?.originalError instanceof TypeError // Safari は "Load failed" になる
+  ) {
+    return "N1";
+  }
+  return "S2"; // いどばたのサーバーからの応答ではない
+};
+
+/** チャットの送信に失敗したときに利用者に見せる文 */
+export const chatSendErrorText = (error?: ApiError): string => {
+  const code = errorCodeOf(error);
+  let text =
+    "メッセージを送れませんでした。少し待ってから、もう一度送ってください。";
+  if (error?.type === ApiErrorType.RATE_LIMITED) {
+    text = error.message; // 待つ時間が入っている
+  } else if (code.startsWith("A")) {
+    text =
+      "AIからの返事を受け取れませんでした。少し待ってから、もう一度送ってください。";
+  } else if (code === "N1") {
+    text =
+      "通信できませんでした。電波やWi-Fiを確認してから、もう一度送ってください。";
+  } else if (code === "N2") {
+    text =
+      "返事に時間がかかりすぎたため、中断しました。もう一度送ってください。";
+  }
+  return `${text}（エラーコード：${code}）`;
+};

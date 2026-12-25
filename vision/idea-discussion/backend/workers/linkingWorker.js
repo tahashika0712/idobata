@@ -3,10 +3,37 @@ import Problem from "../models/Problem.js";
 import QuestionLink from "../models/QuestionLink.js";
 import SharpQuestion from "../models/SharpQuestion.js";
 import Solution from "../models/Solution.js";
-import { callLLM } from "../services/llmService.js";
+import { visibleOnly } from "../models/questionVisibility.js"; // [tahashika]
+import { endLinking, startLinking } from "../services/generationStatus.js"; // [tahashika]
+import { LINKING_LLM_MODEL, callLLM } from "../services/llmService.js"; // [tahashika] LINKING_LLM_MODEL
 import { emitExtractionUpdate } from "../services/socketService.js";
 
 const DEFAULT_CONCURRENCY_LIMIT = 10; // Set the concurrency limit here
+
+// [tahashika] 上の制限は論点 1 つごとなので、論点を 6 つ作ると最大 60 本が同時に走り、OpenRouter の
+// 料金枠（呼び出しごとに上限分を先に確保）を超えて 402 で断られやすい。紐付け全体での上限を別に設ける。
+// 再試行の待ち時間も 1 本と数えるので、混んでいるときは自然に流量が落ちる。
+const envConcurrency = Number(process.env.LLM_LINKING_CONCURRENCY);
+const TOTAL_CONCURRENCY_LIMIT =
+  Number.isInteger(envConcurrency) && envConcurrency > 0 ? envConcurrency : 20;
+const LINKING_TIMEOUT_MS = 180 * 1000; // 応答が返らない呼び出しが枠を塞ぎ続けないようにする
+const totalLimit = pLimit(TOTAL_CONCURRENCY_LIMIT);
+const judgeLink = (messages) =>
+  totalLimit(() =>
+    callLLM(messages, true, LINKING_LLM_MODEL, {
+      timeoutMs: LINKING_TIMEOUT_MS,
+    })
+  );
+
+// [tahashika] 関連度がこれ未満の「関係あり」は保存しない。安いモデル（Haiku）は弱い関係も「関係あり」に
+// しがちなため。2026-12-18 の比較で、0.5 以上に絞ると Gemini 3.8 Flash との一致率が 78% → 87% になった。
+// 点数が返ってこない場合は上流どおり 0.8 とみなす。
+const MIN_LINK_RELEVANCE = 0.5;
+function isLinkWorthSaving(llmResponse) {
+  if (!llmResponse?.is_relevant) return false;
+  const score = llmResponse.relevanceScore || 0.8;
+  return score >= MIN_LINK_RELEVANCE;
+}
 
 /**
  * Links a specific Problem or Solution item to relevant SharpQuestions using LLM.
@@ -50,7 +77,10 @@ async function linkItemToQuestions(itemId, itemType) {
     }
 
     // Only fetch questions from the same theme
-    const questions = await SharpQuestion.find({ themeId: itemThemeId });
+    const questions = await SharpQuestion.find({
+      themeId: itemThemeId,
+      ...visibleOnly, // [tahashika]
+    });
     if (questions.length === 0) {
       console.log(
         `[LinkingWorker] No sharp questions found in theme ${itemThemeId} to link against.`
@@ -90,9 +120,10 @@ Analyze the relationship and provide the JSON output.`,
       ];
 
       try {
-        const llmResponse = await callLLM(promptMessages, true); // Request JSON output
+        const llmResponse = await judgeLink(promptMessages); // Request JSON output ([tahashika] 紐付け用モデル・全体の同時実行数を制限)
 
-        if (llmResponse?.is_relevant) {
+        if (isLinkWorthSaving(llmResponse)) {
+          // [tahashika] 関連度 0.5 未満は保存しない
           console.log(
             `[LinkingWorker] Found relevant link: Question ${question._id} <-> ${itemType} ${itemId} (Type: ${llmResponse.link_type})`
           );
@@ -202,9 +233,10 @@ Analyze the relationship and provide the JSON output.`,
     ];
 
     try {
-      const llmResponse = await callLLM(promptMessages, true); // Request JSON output
+      const llmResponse = await judgeLink(promptMessages); // Request JSON output ([tahashika] 紐付け用モデル・全体の同時実行数を制限)
 
-      if (llmResponse?.is_relevant) {
+      if (isLinkWorthSaving(llmResponse)) {
+        // [tahashika] 関連度 0.5 未満は保存しない
         console.log(
           `[LinkingWorker] Found relevant link: Question ${questionId} <-> ${itemType} ${itemId} (Type: ${llmResponse.link_type})`
         );
@@ -249,6 +281,7 @@ async function linkQuestionToAllItems(questionId) {
     `[LinkingWorker] Starting linking for new Question ID: ${questionId} with concurrency ${concurrencyLimit}`
   );
   const limit = pLimit(concurrencyLimit);
+  const tracker = startLinking(questionId); // [tahashika] 管理画面に進み具合を出す
   let completedTasks = 0;
   let totalTasks = 0;
 
@@ -275,6 +308,7 @@ async function linkQuestionToAllItems(questionId) {
     const solutions = await Solution.find({ themeId });
 
     totalTasks = problems.length + solutions.length;
+    tracker.total = totalTasks;
     console.log(
       `[LinkingWorker] Linking Question ${questionId} to ${problems.length} problems and ${solutions.length} solutions from theme ${themeId}. Total tasks: ${totalTasks}`
     );
@@ -293,6 +327,7 @@ async function linkQuestionToAllItems(questionId) {
             );
           } finally {
             completedTasks++;
+            tracker.done = completedTasks;
             const progress =
               totalTasks > 0
                 ? Math.round((completedTasks / totalTasks) * 100)
@@ -317,6 +352,7 @@ async function linkQuestionToAllItems(questionId) {
             );
           } finally {
             completedTasks++;
+            tracker.done = completedTasks;
             const progress =
               totalTasks > 0
                 ? Math.round((completedTasks / totalTasks) * 100)
@@ -340,6 +376,8 @@ async function linkQuestionToAllItems(questionId) {
       `[LinkingWorker] Error processing linking for Question ID ${questionId}:`,
       error
     );
+  } finally {
+    endLinking(questionId, tracker);
   }
 }
 

@@ -121,7 +121,9 @@ Please provide the output as a JSON object with "title" and "content" keys. When
 
     // 4. Call LLM
     console.log("[PolicyGenerator] Calling LLM to generate policy draft...");
-    const llmResponse = await callLLM(messages, true, PRO_LLM_MODEL); // Request JSON output with specific model
+    const llmResponse = await callLLM(messages, true, PRO_LLM_MODEL, {
+      purpose: "policy", // [tahashika] 費用の記録用
+    }); // Request JSON output with specific model
 
     if (
       !llmResponse ||
