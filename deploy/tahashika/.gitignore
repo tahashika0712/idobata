@@ -3,6 +3,11 @@ cloudflared/*.json
 cloudflared/config.yml
 cloudflared/cert.pem
 
+# 試す環境の設定（scripts/trial.ps1 が作る）・反映の記録（scripts/deploy.ps1 が作る）・プッシュ前に照合する言葉
+.env.trial
+.last-deploy.json
+private-words.txt
+
 # scripts/build-dashboard.ps1 で作る
 IdobataDashboard.exe
 

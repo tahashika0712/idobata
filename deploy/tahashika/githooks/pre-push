@@ -1,0 +1,3 @@
+#!/bin/sh
+# プッシュする前に、秘密の情報が混ざっていないかを調べる（有効にする方法は deploy/tahashika/README.md）
+exec node "$(git rev-parse --show-toplevel)/deploy/tahashika/githooks/check-secrets.mjs" "$1"
