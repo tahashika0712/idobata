@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import { useMediaQuery } from "../../../hooks/useMediaQuery";
 import { type MessageType } from "../../../types";
+import { useTutorial } from "../../tutorial/TutorialContext"; // [tahashika]
 import { FloatingChatButton } from "../mobile/FloatingChatButton";
 import { ChatProvider, useChat } from "./ChatProvider";
 import { ChatSheet } from "./ChatSheet";
@@ -130,13 +131,17 @@ const FloatingChatInner = forwardRef<FloatingChatRef, FloatingChatProps>(
       }
     };
 
+    // [tahashika] はじめての人向けの体験に、送ったことと返事が来たことを知らせる
+    const { notify } = useTutorial();
     const handleSendMessage = (message: string) => {
+      notify("sent");
       onSendMessage?.(message);
     };
 
     useImperativeHandle(ref, () => ({
       addMessage: (content: string, type: MessageType) => {
         addMessage(content, type);
+        if (type === "system") notify("reply"); // [tahashika]
         if (!isOpen) setHasUnread(true);
       },
       startStreamingMessage: (content: string, type: MessageType) => {

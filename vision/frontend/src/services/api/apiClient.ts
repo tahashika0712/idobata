@@ -1,6 +1,7 @@
 import { err, ok } from "neverthrow";
 import type { QuestionDetailResponse } from "../../hooks/useQuestionDetail";
 import type { OpinionOrigin } from "../../lib/tahashika/opinionReaction";
+import type { TutorialInfo } from "../../lib/tahashika/tutorial";
 import type {
   DigestDraft,
   Opinion,
@@ -437,6 +438,11 @@ export class ApiClient {
         formData
       )
     );
+  }
+
+  // [tahashika] はじめての人向けの体験で使う、練習用のテーマとお手本
+  async getTutorial(): Promise<HttpResult<TutorialInfo>> {
+    return this.httpClient.get<TutorialInfo>("/tutorial");
   }
 
   async getTopPageData(): Promise<

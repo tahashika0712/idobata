@@ -8,6 +8,7 @@ import {
   type ReflectionStatus,
   apiClient,
 } from "../../../services/api/apiClient";
+import { useTutorial } from "../../tutorial/TutorialContext";
 import { Button } from "../../ui/button";
 
 // 発言のあと、意見の抽出と論点への紐付けが終わるころに確かめ直す
@@ -19,7 +20,29 @@ interface ReflectionBarProps {
   activity: number;
 }
 
-export const ReflectionBar = ({ activity }: ReflectionBarProps) => {
+export const ReflectionBar = (props: ReflectionBarProps) => {
+  const { step, notify } = useTutorial();
+  if (step !== "reflect" && step !== "explain") return <LiveBar {...props} />;
+  // はじめての人向けの体験：見本のボタン。押してもレポートは作らない
+  return (
+    <div
+      data-tutorial="reflection"
+      className="mx-4 mt-2 rounded-xl border border-blue-200 bg-white px-3 py-2"
+    >
+      <Button
+        type="button"
+        onClick={() => notify("reflect")}
+        disabled={step === "explain"}
+        className="h-auto min-h-10 w-full gap-2 whitespace-normal rounded-lg bg-blue-500 px-3 py-2 text-sm font-bold text-white hover:bg-blue-600"
+      >
+        <RefreshCw className="h-4 w-4 flex-shrink-0" />
+        自分の意見をレポートに反映する（3件）
+      </Button>
+    </div>
+  );
+};
+
+const LiveBar = ({ activity }: ReflectionBarProps) => {
   const { themeId } = useParams<{ themeId: string }>();
   const { user } = useAuth();
   const userId = user?.id;

@@ -174,7 +174,7 @@ const ThemeDetailTemplate = forwardRef<
           <p className="text-sm text-gray-600 mb-4">
             寄せられた意見をもとに、このテーマの中で話し合いたいことを分けたものです。
           </p>
-          <div className="space-y-4">
+          <div className="space-y-4" data-tutorial="question">
             {keyQuestions.map((question) => (
               <KeyQuestionCard
                 key={question.id}

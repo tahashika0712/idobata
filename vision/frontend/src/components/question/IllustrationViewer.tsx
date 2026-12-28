@@ -49,6 +49,7 @@ const IllustrationViewer = ({
         <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/60" />
         <Dialog.Content
           aria-describedby={undefined}
+          data-tutorial-pause // 開いている間は、体験の案内を隠す
           className="fixed inset-0 z-[60] flex flex-col overflow-hidden bg-blue-50 md:inset-4 md:rounded-2xl"
         >
           <div className="flex flex-shrink-0 items-center gap-1.5 md:gap-2 border-b border-gray-200 bg-white px-3 py-2 md:px-4">

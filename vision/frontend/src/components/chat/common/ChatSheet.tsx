@@ -5,6 +5,7 @@ import { useSiteConfig } from "../../../contexts/SiteConfigContext"; // [tahashi
 import { useDraggable } from "../../../hooks/useDraggable";
 import { useSpeechRecognition } from "../../../hooks/useSpeechRecognition";
 import { isImeKeyDown } from "../../../lib/ime";
+import { useTutorial } from "../../tutorial/TutorialContext"; // [tahashika]
 import { Button } from "../../ui/button";
 import {
   ChatSheet as BaseChatSheet,
@@ -70,6 +71,25 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
       return;
     }
     startDictation();
+  };
+
+  // [tahashika] はじめての人向けの体験
+  const { step: tutorialStep, draft, fillDraft, notify } = useTutorial();
+  useEffect(() => {
+    if (isOpen && tutorialStep === "open") notify("chat-open");
+  }, [isOpen, tutorialStep, notify]);
+  useEffect(() => {
+    if (!draft) return;
+    setInputValue(draft.text);
+    fillDraft(null); // 次に開くチャット欄にも入ってしまわないようにする
+    requestAnimationFrame(() => {
+      resizeTextarea();
+      inputRef.current?.focus();
+    });
+  }, [draft, fillDraft]);
+  // 体験の間は、暗い所や吹き出しを触ってもチャットを閉じない
+  const keepOpen = (e: Event) => {
+    if (tutorialStep) e.preventDefault();
   };
 
   // Switching mics while listening: stop, then resume with the new mic.
@@ -252,7 +272,10 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
   // For desktop view, we don't use the sheet component
   if (isDesktop) {
     return (
-      <div className="flex flex-col h-full bg-gradient-to-br from-[#E1EAFB] to-[#E5F5F7]">
+      <div
+        data-tutorial="chat"
+        className="flex flex-col h-full bg-gradient-to-br from-[#E1EAFB] to-[#E5F5F7]"
+      >
         {/* AI Chat Header - Fixed at top */}
         <div className="flex items-center gap-2 p-3 bg-white border-b border-gray-200 flex-shrink-0">
           <div className="flex items-center justify-center">
@@ -275,7 +298,10 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
             renderDisabledState()
           ) : (
             <div className="px-4 pb-4 pt-2">
-              <div className="bg-white rounded-2xl border border-gray-400 pb-3">
+              <div
+                data-tutorial="chat-input"
+                className="bg-white rounded-2xl border border-gray-400 pb-3"
+              >
                 <textarea
                   value={inputValue}
                   onChange={handleInputChange}
@@ -336,6 +362,9 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
   return (
     <BaseChatSheet open={isOpen} onOpenChange={onClose}>
       <ChatSheetContent
+        data-tutorial="chat"
+        onInteractOutside={keepOpen}
+        onEscapeKeyDown={keepOpen}
         className="p-0 h-auto rounded-t-xl overflow-hidden bg-gradient-to-br from-[#E1EAFB] to-[#E5F5F7] flex flex-col"
         style={{ height: `${height}px` }}
         onOpenAutoFocus={(e) => {
@@ -365,7 +394,10 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
             renderDisabledState()
           ) : (
             <div className="px-4 pb-4 pt-2">
-              <div className="bg-white rounded-2xl border border-gray-400 pb-3">
+              <div
+                data-tutorial="chat-input"
+                className="bg-white rounded-2xl border border-gray-400 pb-3"
+              >
                 <textarea
                   value={inputValue}
                   onChange={handleInputChange}

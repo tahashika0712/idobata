@@ -8,6 +8,8 @@ const RE_USER = /^\/api\/users\/([^/]+)$/;
 const RE_THEME = new RegExp(`^/api/themes/(${ID})/detail$`);
 const RE_QUESTION = new RegExp(`^/api/themes/${ID}/questions/(${ID})/details$`);
 const RE_CHAT = /^\/api\/themes\/[^/]+\/chat\/messages$/;
+// はじめての人向けの体験での発言。backend の services/tutorial.js（TUTORIAL_THEME_ID）と揃えること
+const TUTORIAL_CHAT = "/api/themes/7475746f7269616c00000001/chat/messages";
 const RE_LIKE = /^\/api\/likes\/[^/]+\/[^/]+$/;
 
 export const hash = (salt, s) =>
@@ -58,7 +60,7 @@ export function toEvent(r) {
     m = RE_QUESTION.exec(r.path);
     if (m) return { ...base, kind: "view", page: `question:${m[1]}` };
   }
-  if (r.method === "POST") {
+  if (r.method === "POST" && r.path !== TUTORIAL_CHAT) {
     if (RE_CHAT.test(r.path))
       return { ...base, kind: ok ? "chat" : "chatfail" };
     if (RE_LIKE.test(r.path) && ok) return { ...base, kind: "like" };

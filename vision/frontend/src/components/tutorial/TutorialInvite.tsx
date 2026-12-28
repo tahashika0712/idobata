@@ -1,0 +1,127 @@
+// [tahashika] はじめて来た人への「体験しませんか」の案内（上流には無い追加）
+// トップページでは真ん中に、ほかのページを直接開いた人には、じゃまにならないように小さく出す。
+// メニューの「体験」と /tutorial（どちらも /top?tutorial=1 に移る）からは、聞かずに始める。
+import { X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  hasSeenTutorial,
+  markTutorialSeen,
+} from "../../lib/tahashika/tutorial";
+import { useTutorial } from "./TutorialContext";
+import { GuideCard } from "./TutorialOverlay";
+
+export const TutorialInvite = () => {
+  const { step, start } = useTutorial();
+  const { pathname } = useLocation();
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const [seen, setSeen] = useState(hasSeenTutorial);
+  const [starting, setStarting] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const begin = async () => {
+    setStarting(true);
+    setFailed(false);
+    const ok = await start();
+    setStarting(false);
+    setFailed(!ok);
+    if (ok) setSeen(true);
+  };
+  const dismiss = () => {
+    markTutorialSeen();
+    setSeen(true);
+    setFailed(false);
+  };
+
+  const requested = params.get("tutorial") !== null;
+  const beginRef = useRef(begin);
+  beginRef.current = begin;
+  useEffect(() => {
+    if (!requested) return;
+    navigate("/top", { replace: true }); // 再読み込みで、また始まらないようにする
+    beginRef.current();
+  }, [requested, navigate]);
+
+  // メニューから始めて失敗したときは、一度見た人にも知らせる
+  if (step || requested || (seen && !failed)) return null;
+  if (starting && seen) return null;
+
+  const failure = failed && (
+    <span className="mt-1 block text-xs text-red-600">
+      始められませんでした。少し待ってから、もう一度押してください。
+    </span>
+  );
+  const startButton = (
+    <button
+      type="button"
+      onClick={begin}
+      disabled={starting}
+      className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-bold text-white hover:bg-blue-600 disabled:opacity-60"
+    >
+      {starting ? "準備中…" : "体験する"}
+    </button>
+  );
+
+  if (pathname === "/top") {
+    return (
+      <dialog
+        open
+        aria-label="使い方の体験"
+        className="fixed inset-0 z-[100] m-0 flex h-full max-h-none w-full max-w-none items-center bg-black/60 p-0"
+      >
+        {/* ページが横にはみ出していても、見えている幅の中央に置く */}
+        <div className="flex w-screen justify-center px-4">
+          <div className="w-full max-w-[380px]">
+            <GuideCard
+              actions={
+                <>
+                  <button
+                    type="button"
+                    onClick={dismiss}
+                    className="px-3 py-2 text-sm text-gray-600 underline"
+                  >
+                    あとで
+                  </button>
+                  {startButton}
+                </>
+              }
+            >
+              <strong className="block text-lg text-gray-900">
+                いどばたへようこそ！
+              </strong>
+              はじめての方は、1〜2分で使い方を体験できます。
+              {failure}
+            </GuideCard>
+          </div>
+        </div>
+      </dialog>
+    );
+  }
+
+  return (
+    // スマホでは「AIと対話を開始する」（高さ 80px）の上、PC では左下
+    <div className="fixed bottom-[92px] left-3 right-3 z-40 rounded-xl border border-blue-300 bg-white p-3 shadow-lg sm:right-auto sm:w-[360px] xl:bottom-4">
+      <div className="flex items-center gap-2">
+        <img
+          src="/images/idobata-logo.svg"
+          alt=""
+          className="h-8 w-8 flex-shrink-0"
+        />
+        <p className="min-w-0 flex-1 text-xs leading-relaxed text-gray-800">
+          はじめてですか？ 使い方を1〜2分で体験できます。
+          {failure}
+        </p>
+        {startButton}
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label="案内を閉じる"
+          className="p-1 text-gray-500"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+    </div>
+  );
+};

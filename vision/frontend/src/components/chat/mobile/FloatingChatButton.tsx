@@ -29,6 +29,7 @@ export const FloatingChatButton: React.FC<FloatingChatButtonProps> = ({
 
   return (
     <div
+      data-tutorial="chat-open" // [tahashika]
       className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-400"
       style={{ height: "80px", padding: "12px 20px" }}
     >

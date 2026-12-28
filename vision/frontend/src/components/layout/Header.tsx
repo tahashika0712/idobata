@@ -4,6 +4,7 @@ import {
   Home,
   Lightbulb,
   Menu,
+  Sparkles,
   UserRound,
   X,
 } from "lucide-react";
@@ -33,6 +34,12 @@ const NAV_ITEMS = [
     label: "使い方",
     icon: BookOpen,
     to: "/howto",
+  },
+  {
+    // [tahashika] 使い方の体験（components/tutorial/TutorialInvite.tsx が受け取って始める）
+    label: "体験",
+    icon: Sparkles,
+    to: "/tutorial",
   },
   {
     // [tahashika] 解説ページ（public/shikumi/index.html）。React の外にあるので別タブで開く

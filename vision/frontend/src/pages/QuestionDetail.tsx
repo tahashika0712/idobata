@@ -507,28 +507,30 @@ const QuestionDetail = () => {
             </ReportCard>
 
             {/* イラスト要約カード */}
-            <IllustrationReportCard
-              title="イラスト要約"
-              downloadButtonText={
-                downloading === "image" ? "準備中…" : "画像ダウンロード"
-              }
-              onDownload={handleDownloadImage}
-              onDownloadHtml={() =>
-                visualReportHtml &&
-                downloadVisualReportHtml(visualReportHtml, reportTitle)
-              }
-              viewerHtml={
-                visualReportHtml?.includes("<html") ? visualReportHtml : null
-              }
-              downloadDisabled={downloading !== null}
-              isEmpty={!questionDetail?.visualReport}
-              emptyDescription="多くの対話が集まると、意見をまとめたイラストが表示されるようになります。"
-            >
-              <IllustrationSummaryContent
-                visualReport={questionDetail?.visualReport}
-                questionDetail={questionDetail}
-              />
-            </IllustrationReportCard>
+            <div data-tutorial="illustration">
+              <IllustrationReportCard
+                title="イラスト要約"
+                downloadButtonText={
+                  downloading === "image" ? "準備中…" : "画像ダウンロード"
+                }
+                onDownload={handleDownloadImage}
+                onDownloadHtml={() =>
+                  visualReportHtml &&
+                  downloadVisualReportHtml(visualReportHtml, reportTitle)
+                }
+                viewerHtml={
+                  visualReportHtml?.includes("<html") ? visualReportHtml : null
+                }
+                downloadDisabled={downloading !== null}
+                isEmpty={!questionDetail?.visualReport}
+                emptyDescription="多くの対話が集まると、意見をまとめたイラストが表示されるようになります。"
+              >
+                <IllustrationSummaryContent
+                  visualReport={questionDetail?.visualReport}
+                  questionDetail={questionDetail}
+                />
+              </IllustrationReportCard>
+            </div>
 
             {/* [tahashika] 読み終えた人に押してもらうので、レポートの一番下に置く */}
             {hasAnyReport && qId && <AttentionBox questionId={qId} />}

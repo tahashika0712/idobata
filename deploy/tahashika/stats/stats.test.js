@@ -34,6 +34,9 @@ test("数えるもの・数えないもの", () => {
     ev({ m: "POST", u: `/api/themes/${T}/chat/messages`, s: "429" }).kind,
     "chatfail"
   );
+  const practice = "/api/themes/7475746f7269616c00000001";
+  assert.equal(ev({ m: "POST", u: `${practice}/chat/messages` }), null); // 練習
+  assert.equal(ev({ u: `${practice}/detail` }).kind, "view");
   const top = { u: "/api/top-page-data" };
   assert.equal(ev({ ...top, ip: "" }), null);
   assert.equal(ev({ ...top, port: "81" }), null);

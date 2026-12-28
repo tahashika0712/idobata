@@ -1,6 +1,9 @@
 import { Navigate, Outlet, createBrowserRouter } from "react-router-dom";
 import AppLayout from "./components/AppLayout";
 import PageLayout from "./components/layout/PageLayout";
+import { TutorialProvider } from "./components/tutorial/TutorialContext"; // [tahashika]
+import { TutorialInvite } from "./components/tutorial/TutorialInvite";
+import { TutorialOverlay } from "./components/tutorial/TutorialOverlay";
 import { AuthProvider } from "./contexts/AuthContext";
 import { MockProvider } from "./contexts/MockContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -17,7 +20,14 @@ import Top from "./pages/Top";
 
 function App() {
   usePageScroll();
-  return <Outlet />;
+  // [tahashika] はじめての人向けの体験
+  return (
+    <TutorialProvider>
+      <Outlet />
+      <TutorialOverlay />
+      <TutorialInvite />
+    </TutorialProvider>
+  );
 }
 
 export const router = createBrowserRouter([
@@ -34,6 +44,11 @@ export const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <Navigate to="/top" replace /> },
+      // [tahashika] 使い方の体験をすぐに始める、人に送るための URL
+      {
+        path: "tutorial",
+        element: <Navigate to="/top?tutorial=1" replace />,
+      },
       {
         path: "legacy",
         element: <AppLayout />,

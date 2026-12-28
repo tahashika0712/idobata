@@ -12,6 +12,7 @@ import {
   findActiveOrigin,
   readOrigin,
 } from "../services/opinionOrigin.js"; // [tahashika]
+import { isTutorialTheme } from "../services/tutorial.js"; // [tahashika]
 import { processExtraction } from "../workers/extractionWorker.js"; // Import the extraction worker function
 
 // 参加者はログインしないので、端末が持つ userId（推測できない UUID）を本人の証明として使う。
@@ -463,7 +464,8 @@ const handleNewMessageByTheme = async (req, res) => {
     // --- Trigger asynchronous extraction ---
     // [tahashika] 反応のボタンを押しただけのときは、本人の言葉がまだ無いので抽出しない
     // （他の人の意見のコピーが、新しい意見として増えるのを防ぐ）
-    if (!origin)
+    // 練習用のテーマでの会話も、意見として扱わない
+    if (!origin && !isTutorialTheme(themeId))
       setTimeout(() => {
         const job = {
           data: {

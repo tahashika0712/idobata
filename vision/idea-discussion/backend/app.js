@@ -70,6 +70,7 @@ import themeProblemRoutes from "./routes/themeProblemRoutes.js";
 import themeQuestionRoutes from "./routes/themeQuestionRoutes.js";
 import themeSolutionRoutes from "./routes/themeSolutionRoutes.js";
 import topPageRoutes from "./routes/topPageRoutes.js"; // Import top page routes
+import tutorialRoutes from "./routes/tutorialRoutes.js"; // [tahashika] はじめての人向けの体験
 import userRoutes from "./routes/userRoutes.js"; // Import user routes
 
 // Theme management routes
@@ -93,6 +94,7 @@ app.use("/api/questions/:questionId", questionEmbeddingRoutes);
 
 app.use("/api/site-config", siteConfigRoutes);
 app.use("/api/top-page-data", sharedResponse(), topPageRoutes); // [tahashika] 使い回し
+app.use("/api/tutorial", tutorialRoutes); // [tahashika]
 app.use("/api/users", userRoutes);
 app.use("/api/likes", likeRoutes);
 app.use("/api/admin/test-chat", adminTestChatRoutes); // [tahashika]
