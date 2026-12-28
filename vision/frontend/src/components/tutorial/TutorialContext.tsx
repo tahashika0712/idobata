@@ -29,7 +29,8 @@ interface TutorialContextType {
   replies: number; // あいさつを送ってから届いた返事の数
   draft: { text: string } | null; // チャットの入力欄に入れる例文
   returnTo: string | null; // 体験を始めたページ（トップページ以外から始めたとき）
-  start: () => Promise<boolean>; // 始められなければ false
+  startDark: boolean; // 始めたとき、最初の案内ですでに暗くなっていたか
+  start: (dark: boolean) => Promise<boolean>; // 始められなければ false
   next: () => void;
   finish: (to?: string) => void;
   notify: (event: TutorialEvent) => void;
@@ -43,6 +44,7 @@ const TutorialContext = createContext<TutorialContextType>({
   replies: 0,
   draft: null,
   returnTo: null,
+  startDark: false,
   start: async () => false,
   next: nothing,
   finish: nothing,
@@ -60,19 +62,24 @@ export const TutorialProvider: FC<{ children: ReactNode }> = ({ children }) => {
   const [replies, setReplies] = useState(0);
   const [draft, setDraft] = useState<{ text: string } | null>(null);
   const [returnTo, setReturnTo] = useState<string | null>(null);
+  const [startDark, setStartDark] = useState(false);
 
-  const start = useCallback(async () => {
-    const result = await apiClient.getTutorial();
-    if (!result.isOk()) return false;
-    markTutorialSeen();
-    setInfo(result.value);
-    setReplies(0);
-    setDraft(null);
-    setReturnTo(pathname === "/top" ? null : pathname);
-    setStep("intro");
-    if (pathname !== "/top") navigate("/top");
-    return true;
-  }, [pathname, navigate]);
+  const start = useCallback(
+    async (dark: boolean) => {
+      const result = await apiClient.getTutorial();
+      if (!result.isOk()) return false;
+      markTutorialSeen();
+      setInfo(result.value);
+      setReplies(0);
+      setDraft(null);
+      setReturnTo(pathname === "/top" ? null : pathname);
+      setStartDark(dark);
+      setStep("intro");
+      if (pathname !== "/top") navigate("/top");
+      return true;
+    },
+    [pathname, navigate]
+  );
 
   const finish = useCallback(
     (to?: string) => {
@@ -155,6 +162,7 @@ export const TutorialProvider: FC<{ children: ReactNode }> = ({ children }) => {
       replies,
       draft,
       returnTo,
+      startDark,
       start,
       next,
       finish,
@@ -167,6 +175,7 @@ export const TutorialProvider: FC<{ children: ReactNode }> = ({ children }) => {
       replies,
       draft,
       returnTo,
+      startDark,
       start,
       next,
       finish,

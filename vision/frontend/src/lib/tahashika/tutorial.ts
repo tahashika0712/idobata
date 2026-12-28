@@ -84,7 +84,8 @@ const clamp = (value: number, min: number, max: number) =>
 export function placeBubble(
   target: Box | null,
   bubble: { width: number; height: number },
-  view: Box // キーボードなどに隠れていない範囲
+  view: Box, // キーボードなどに隠れていない範囲
+  preferTop = false // 対象に重ねるしかないとき、下ではなく上の端に置く
 ): { left: number; top: number } {
   const minX = view.left + MARGIN;
   const maxX = view.left + view.width - MARGIN - bubble.width;
@@ -116,12 +117,8 @@ export function placeBubble(
     return { left: target.left - GAP - bubble.width, top: middle };
   }
   if (right + GAP <= maxX) return { left: right + GAP, top: middle };
-  // どこにも入らないときは、対象が見えている側と反対の端に重ねる
-  const center = target.top + target.height / 2;
-  return {
-    left,
-    top: center > view.top + view.height / 2 ? minY : Math.max(minY, maxY),
-  };
+  // どこにも入らないときは、対象の端に重ねる
+  return { left, top: preferTop ? minY : Math.max(minY, maxY) };
 }
 
 const SEEN_KEY = "idobataTutorialSeen";

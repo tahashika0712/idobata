@@ -4,12 +4,13 @@
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useScrollLock } from "../../hooks/useScrollLock";
 import {
   hasSeenTutorial,
   markTutorialSeen,
 } from "../../lib/tahashika/tutorial";
 import { useTutorial } from "./TutorialContext";
-import { GuideCard } from "./TutorialOverlay";
+import { GIVE_UP_MS, GuideCard, isTopReady } from "./TutorialOverlay";
 
 export const TutorialInvite = () => {
   const { step, start } = useTutorial();
@@ -23,7 +24,7 @@ export const TutorialInvite = () => {
   const begin = async () => {
     setStarting(true);
     setFailed(false);
-    const ok = await start();
+    const ok = await start(pathname === "/top" && !seen);
     setStarting(false);
     setFailed(!ok);
     if (ok) setSeen(true);
@@ -44,8 +45,25 @@ export const TutorialInvite = () => {
   }, [requested, navigate]);
 
   // メニューから始めて失敗したときは、一度見た人にも知らせる
-  if (step || requested || (seen && !failed)) return null;
-  if (starting && seen) return null;
+  const wanted = !step && !requested && (!seen || (failed && !starting));
+  const onTop = pathname === "/top";
+
+  // トップページの中身が出るまで待つ。待たないと、読み込み中に暗くなってしまう
+  const [topReady, setTopReady] = useState(false);
+  useEffect(() => {
+    if (!wanted || !onTop) return;
+    const startedAt = Date.now();
+    const timer = setInterval(() => {
+      if (!isTopReady() && Date.now() - startedAt < GIVE_UP_MS) return;
+      setTopReady(true);
+      clearInterval(timer);
+    }, 100);
+    return () => clearInterval(timer);
+  }, [wanted, onTop]);
+
+  const visible = wanted && (!onTop || topReady);
+  useScrollLock(visible && onTop);
+  if (!visible) return null;
 
   const failure = failed && (
     <span className="mt-1 block text-xs text-red-600">
@@ -63,12 +81,13 @@ export const TutorialInvite = () => {
     </button>
   );
 
-  if (pathname === "/top") {
+  if (onTop) {
     return (
       <dialog
         open
         aria-label="使い方の体験"
-        className="fixed inset-0 z-[100] m-0 flex h-full max-h-none w-full max-w-none items-center bg-black/60 p-0"
+        // 先に元の画面を見せてから、ゆっくり暗くする
+        className="animate-in fade-in-0 fill-mode-both delay-700 duration-1000 fixed inset-0 z-[100] m-0 flex h-full max-h-none w-full max-w-none items-center bg-black/60 p-0"
       >
         {/* ページが横にはみ出していても、見えている幅の中央に置く */}
         <div className="flex w-screen justify-center px-4">

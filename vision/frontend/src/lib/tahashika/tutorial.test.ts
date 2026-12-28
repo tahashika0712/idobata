@@ -70,4 +70,13 @@ describe("placeBubble", () => {
     expect(top).toBeGreaterThanOrEqual(view.top);
     expect(top + bubble.height).toBeLessThanOrEqual(view.top + view.height);
   });
+
+  it("キーボードが出ているときは、入力欄に重ねない", () => {
+    const view = { left: 0, top: 315, width: 390, height: 498 };
+    const sheet = { left: 0, top: 197, width: 390, height: 616 };
+    const input = { left: 15, top: 653, width: 360, height: 100 };
+    const { top } = placeBubble(sheet, bubble, view, true);
+    expect(top).toBeGreaterThanOrEqual(view.top);
+    expect(top + bubble.height).toBeLessThan(input.top);
+  });
 });

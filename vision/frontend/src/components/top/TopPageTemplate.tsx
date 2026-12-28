@@ -54,7 +54,7 @@ const TopPageTemplate = ({
     .slice(0, maxFeaturedQuestions);
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-white" data-tutorial-ready>
       <div className="container mx-auto px-4 pt-2">
         <BreadcrumbView items={[]} />
       </div>
