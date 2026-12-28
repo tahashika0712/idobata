@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import http from "node:http";
 import { MongoClient, ObjectId } from "mongodb";
+import { countOverall } from "./overall.js";
 import { parseJsonLine, toEvent, toRecord } from "./parse.js";
 import { Store } from "./store.js";
 
@@ -93,35 +94,7 @@ function cached(ms, fn) {
   };
 }
 
-const overall = cached(30e3, async () => {
-  const [messages] = await db
-    .collection("chatthreads")
-    .aggregate([
-      { $unwind: "$messages" },
-      { $match: { "messages.role": "user" } },
-      {
-        $group: {
-          _id: null,
-          messages: { $sum: 1 },
-          users: { $addToSet: "$userId" },
-        },
-      },
-      { $project: { messages: 1, chatters: { $size: "$users" } } },
-    ])
-    .toArray();
-  const [problems, solutions, likes] = await Promise.all(
-    // likes は、論点の「注目」だけを数える
-    [["problems"], ["solutions"], ["likes", { targetType: "question" }]].map(
-      ([c, q]) => db.collection(c).countDocuments(q)
-    )
-  );
-  return {
-    messages: messages?.messages ?? 0,
-    chatters: messages?.chatters ?? 0,
-    opinions: problems + solutions,
-    likes,
-  };
-});
+const overall = cached(30e3, () => countOverall(db));
 
 const tunnel = cached(5e3, async () => {
   try {
