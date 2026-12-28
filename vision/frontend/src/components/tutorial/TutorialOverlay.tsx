@@ -26,7 +26,7 @@ const SHOW_MS = 800; // ページが変わったら、暗くする前に元の�
 export const GIVE_UP_MS = 4000; // 対象が出てこなくても、ここで暗くして案内を出す
 const MOVE_MS = 350; // 同じページの中で、明るい所が次の場所へ移る時間
 const TYPING_HEIGHT = 600; // 文字を打っていて、見える高さがこれより低ければ、吹き出しを小さくする
-const HEADER = 90;
+const BUBBLE_ROOM = 290; // 上の帯と吹き出しに要る、おおよその高さ
 const RING = 6;
 
 /** 明るくする場所（data-tutorial の値）。無ければ全体を暗くする */
@@ -56,7 +56,23 @@ const findVisible = (name: string): HTMLElement | null => {
   return [...found].find((el) => el.offsetWidth > 0) ?? null;
 };
 
+/** 「すべて読む」で広げたイラスト */
+const findOpenIllustration = () => {
+  const card = findVisible("illustration-card");
+  return card?.dataset.expanded === "true" ? card : null;
+};
+
+/** イラストだけを明るくするか。広げたときと、ボタンの列まで入れると画面に収まらないとき */
+const findIllustrationOnly = () => {
+  const whole = findVisible("illustration")?.offsetHeight ?? 0;
+  return whole + BUBBLE_ROOM > getView().height
+    ? findVisible("illustration-card")
+    : findOpenIllustration();
+};
+
 const findTarget = (step: TutorialStep) => {
+  const only = step === "illustration" && findIllustrationOnly();
+  if (only) return only;
   const name = TARGETS[step];
   return name ? findVisible(name) : null;
 };
@@ -92,6 +108,19 @@ const same = (a: Box | null, b: Box | null) =>
     a.width === b.width &&
     a.height === b.height);
 
+/** 広げたイラストを、room の高さに収める。長い分は、枠の中だけをスクロールして読む */
+const FRAME_HEIGHT = "--tutorial-frame";
+const MIN_FRAME = 200;
+const fitIllustration = (card: HTMLElement, room: number) => {
+  const frame = card.querySelector("iframe");
+  if (!frame) return;
+  const around = card.offsetHeight - frame.offsetHeight;
+  const height = `${Math.max(MIN_FRAME, Math.floor(room - around))}px`;
+  if (card.style.getPropertyValue(FRAME_HEIGHT) !== height) {
+    card.style.setProperty(FRAME_HEIGHT, height);
+  }
+};
+
 /** 明るい所を、前の場所から次の場所へ滑らかに移す */
 const between = (from: Box, to: Box, progress: number): Box => {
   const p = 1 - (1 - progress) ** 3;
@@ -124,15 +153,12 @@ function useTracking(
     paused: false,
     dimmedPath: startDark ? pathname : null,
   }));
-  // 対象が画面より長く、中を読むために動かしてよいか
-  const scrollable = useRef(false);
+  const [opened, setOpened] = useState(false); // イラストを広げているか
   const shown = useRef(state);
   shown.current = state;
 
   useEffect(() => {
     let frame = 0;
-    let arrived = false;
-    scrollable.current = false;
     let foundAt: number | null = null;
     const startedAt = performance.now();
     const before = shown.current;
@@ -153,22 +179,20 @@ function useTracking(
           dimmed = true;
         }
       }
+      const card = step === "illustration" ? findOpenIllustration() : null;
+      setOpened(!!card);
       if (el && dimmed && SCROLL_TO.includes(step)) {
+        // 上の帯と吹き出しの間に、対象を置く
+        const header = document.querySelector("header")?.offsetHeight ?? 0;
+        const start = header + RING * 2;
+        const end = view.height - (bubbleRef.current?.offsetHeight ?? 0) - 40;
+        if (card) fitIllustration(card, end - start);
         const { top, height } = el.getBoundingClientRect();
-        const room = view.height - HEADER;
-        // 対象の上端を置いてよい範囲。長いときは、下端が吹き出しの上に見える所まで動かせる
-        const highest = HEADER + Math.max(0, (room - height) / 3);
-        const bubble = (bubbleRef.current?.offsetHeight ?? 0) + 40;
-        const lowest = Math.min(highest, view.height - bubble - height);
-        scrollable.current = highest - lowest > 2;
-        const gap =
-          top > highest ? top - highest : top < lowest ? top - lowest : 0;
-        if (Math.abs(gap) <= 2) arrived = true;
-        else {
-          // はじめは滑らかに動かし、着いたあとは範囲の外へ出さない
-          const move = arrived
-            ? gap
-            : Math.sign(gap) * Math.max(1, Math.abs(gap) * 0.12);
+        const third = start + (view.height - start - height) / 3;
+        const gap = top - Math.max(start, Math.min(third, end - height));
+        // 残りの距離の一部ずつ動かして、滑らかに止める
+        if (Math.abs(gap) > 2) {
+          const move = Math.sign(gap) * Math.max(1, Math.abs(gap) * 0.12);
           window.scrollBy({ top: move, behavior: "instant" });
         }
       }
@@ -197,10 +221,15 @@ function useTracking(
     update();
     return () => {
       cancelAnimationFrame(frame);
+      // 途中で閉じたイラストにも残っているので、付けた所をすべて戻す
+      const fitted = document.querySelectorAll<HTMLElement>(
+        `[style*="${FRAME_HEIGHT}"]`
+      );
+      for (const card of fitted) card.style.removeProperty(FRAME_HEIGHT);
     };
   }, [step, pathname, bubbleRef]);
 
-  return { ...state, dimmed: state.dimmedPath === pathname, scrollable };
+  return { ...state, dimmed: state.dimmedPath === pathname, opened };
 }
 
 const PRIMARY =
@@ -274,16 +303,12 @@ const ActiveOverlay = ({ step }: { step: TutorialStep }) => {
   const { info, replies, returnTo, startDark, next, finish, fillDraft } =
     useTutorial();
   const bubbleRef = useRef<HTMLDivElement>(null);
-  const { target, view, typing, paused, dimmed, scrollable } = useTracking(
+  const { target, view, typing, paused, dimmed, opened } = useTracking(
     step,
     startDark,
     bubbleRef
   );
-  useScrollLock(
-    !paused,
-    () => findTarget(step),
-    () => scrollable.current
-  );
+  useScrollLock(!paused, () => findTarget(step));
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [stuck, setStuck] = useState(false);
 
@@ -441,7 +466,9 @@ const ActiveOverlay = ({ step }: { step: TutorialStep }) => {
       body = (
         <>
           <Title>みんなの意見をまとめたイラスト要約です</Title>
-          「すべて読む」や「拡大して見る」で、中身を読めます。
+          {opened
+            ? "イラストを上下に動かすと、続きを読めます。"
+            : "「すべて読む」を押すと、中身を読めます。"}
         </>
       );
       actions = nextButton();
@@ -481,8 +508,7 @@ const ActiveOverlay = ({ step }: { step: TutorialStep }) => {
   );
   const small = typing && !!brief;
   const shade = "pointer-events-auto fixed bg-black/60";
-  const free = step === "illustration"; // 長いので、暗い所からでもスクロールできるようにする
-  const shadeStyle = { touchAction: free ? "pan-y" : "none" } as const;
+  const shadeStyle = { touchAction: "none" } as const;
   const t = target;
 
   return (

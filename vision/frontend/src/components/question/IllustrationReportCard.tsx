@@ -83,6 +83,8 @@ const IllustrationReportCard = ({
 
       {/* [tahashika] スマホではカードの余白を細くする。ふちは残し、カードの中身だと分かるようにする */}
       <div
+        data-tutorial="illustration-card" // 体験の案内で、イラストだけを明るくするとき
+        data-expanded={isExpanded}
         className={`bg-blue-50 border-4 border-white rounded-2xl py-4 md:py-8 relative ${isEmpty ? "" : "max-sm:-mx-2"}`}
       >
         {isEmpty ? (

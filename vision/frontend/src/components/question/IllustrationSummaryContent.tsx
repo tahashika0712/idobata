@@ -24,7 +24,8 @@ const IllustrationSummaryContent = ({
       visualReport.includes("<html")
     ) {
       return (
-        <div className="w-full h-[600px] md:h-[800px]">
+        // 体験の案内を出している間は、画面に収まる高さにする（TutorialOverlay が決める）
+        <div className="w-full h-[600px] md:h-[800px] max-h-[var(--tutorial-frame,none)]">
           <FittedHtmlFrame
             html={visualReport}
             title="イラスト要約"

@@ -23,23 +23,36 @@ function canScrollInside(
 }
 
 /**
- * ホイール・指・キーでページが動くのを止める。
- * findArea は中だけ動かせる範囲を、isFree はページを動かしてよいかを返す
+ * ページを動かないようにする（プログラムからは動かせる）。
+ * findArea は、中だけ動かせる範囲（チャットの会話など）を返す
  */
 export function useScrollLock(
   active: boolean,
-  findArea: () => HTMLElement | null = () => null,
-  isFree: () => boolean = () => false
+  findArea: () => HTMLElement | null = () => null
 ) {
-  const latest = useRef({ findArea, isFree });
-  latest.current = { findArea, isFree };
+  const latest = useRef(findArea);
+  latest.current = findArea;
+
+  // 指を離したあとの勢いや、イラストの枠の中からの続きでも動かないように、ページ自体を止める
+  useEffect(() => {
+    if (!active) return;
+    const root = document.documentElement;
+    // PC でスクロールバーが消えて、画面の幅が変わるのを防ぐ
+    if (window.innerWidth > root.clientWidth) {
+      root.style.setProperty("scrollbar-gutter", "stable");
+    }
+    root.style.overflow = "hidden";
+    return () => {
+      root.style.removeProperty("overflow");
+      root.style.removeProperty("scrollbar-gutter");
+    };
+  }, [active]);
 
   useEffect(() => {
     if (!active) return;
     let lastY = 0;
     const stop = (e: Event, dy: number) => {
-      const { findArea, isFree } = latest.current;
-      if (isFree() || canScrollInside(e.target, findArea(), dy)) return;
+      if (canScrollInside(e.target, latest.current(), dy)) return;
       if (e.cancelable) e.preventDefault();
     };
     const onWheel = (e: WheelEvent) => {
