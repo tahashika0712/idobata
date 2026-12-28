@@ -101,6 +101,31 @@ describe("OpenRouter への切り替え", () => {
     expect(await ask(FLASH)).toBe("google");
   });
 
+  it.each([429, 503])(
+    "混雑（%i）のあとは、そのモデルだけ 1 分休む",
+    async (status) => {
+      vi.useFakeTimers();
+      google.mockRejectedValueOnce(apiError(status));
+      expect(await ask(FLASH)).toBe("openrouter");
+      expect(await ask(FLASH)).toBe("openrouter");
+      expect(await ask("google/gemini-3.5-flash-lite")).toBe("google");
+      vi.advanceTimersByTime(60 * 1000);
+      expect(await ask(FLASH)).toBe("google");
+    }
+  );
+
+  it("制限時間が無くても、Google を待ち続けない", async () => {
+    vi.useFakeTimers();
+    google.mockImplementation(() => new Promise(() => {}));
+    const startedAt = Date.now();
+    const result = ask(FLASH);
+    await vi.advanceTimersByTimeAsync(45 * 1000);
+    expect(await result).toBe("openrouter");
+    expect(Date.now() - startedAt).toBe(45 * 1000);
+    expect(await ask(FLASH)).toBe("openrouter");
+    expect(google).toHaveBeenCalledTimes(1);
+  });
+
   it("制限時間があるときは、Google を半分で打ち切って OpenRouter の返事を返す", async () => {
     vi.useFakeTimers();
     google.mockImplementation(() => new Promise(() => {}));

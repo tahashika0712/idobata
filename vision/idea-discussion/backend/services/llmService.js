@@ -7,8 +7,9 @@ import { llmErrorCode, recordError } from "./errorLog.js"; // [tahashika]
 import {
   getGoogleClient,
   googleCost,
+  googleTimeout,
   isGoogleDirectModel,
-  isGooglePaused,
+  isModelPaused,
   pauseGoogleAfter,
   toGoogleOptions,
 } from "./googleDirect.js"; // [tahashika]
@@ -141,16 +142,17 @@ async function createCompletionWithin(client, options, timeoutMs) {
 }
 
 /**
- * [tahashika] Gemini は Google に直接つなぎ、使えなければ null を返す（呼び出し側が OpenRouter を使う）。
- * 制限時間があるときは、OpenRouter に切り替える時間を残すため、その半分までしか待たない
+ * [tahashika] Gemini は Google に直接つなぎ、使えなければ null を返す（呼び出し側が OpenRouter を使う）
  */
 async function tryGoogleDirect(options, timeoutMs) {
-  if (!isGoogleDirectModel(options.model) || isGooglePaused()) return null;
+  if (!isGoogleDirectModel(options.model) || isModelPaused(options.model)) {
+    return null;
+  }
   try {
     const completion = await createCompletionWithin(
       getGoogleClient(),
       toGoogleOptions(options),
-      timeoutMs / 2
+      googleTimeout(options.max_tokens, timeoutMs)
     );
     if (!completion.choices?.[0]?.message?.content) {
       throw new Error("LLM returned empty content.");
@@ -164,7 +166,7 @@ async function tryGoogleDirect(options, timeoutMs) {
       },
     };
   } catch (error) {
-    pauseGoogleAfter(error);
+    pauseGoogleAfter(error, options.model);
     console.warn(
       `[llmService] Google direct failed, using OpenRouter (model ${options.model}): ${error?.status || ""} ${String(error?.message || error).slice(0, 160)}`
     );

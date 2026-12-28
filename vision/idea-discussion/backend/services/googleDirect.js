@@ -23,7 +23,8 @@ const PRICES = {
 
 let client = null;
 let clientKey = "";
-let pausedUntil = 0;
+const ALL = "*";
+const pausedUntil = new Map(); // モデル ID（全部なら ALL）→ 再開する時刻
 
 /** OpenRouter 形式のモデル ID（google/…）が、直接つなぐ対象か */
 export function isGoogleDirectModel(model, env = process.env) {
@@ -40,7 +41,22 @@ export function isGoogleDirectModel(model, env = process.env) {
 export const isGoogleDirectEnabled = (env = process.env) =>
   isGoogleDirectModel(`${PREFIX}gemini-3.8-flash`, env);
 
-export const isGooglePaused = (now = Date.now()) => now < pausedUntil;
+const isPausedAt = (key, now) => now < (pausedUntil.get(key) ?? 0);
+
+/** そのモデルを、いま Google で呼ぶのを休んでいるか */
+export const isModelPaused = (model, now = Date.now()) =>
+  isPausedAt(ALL, now) || isPausedAt(model, now);
+
+/** 休んでいるモデルが 1 つでもあるか（管理画面の表示用） */
+export const isGooglePaused = (now = Date.now()) =>
+  [...pausedUntil.keys()].some((key) => isPausedAt(key, now));
+
+/**
+ * Google の返事を待つ上限。混雑時は断られずに待たされ続けることがあるので、必ず区切る。
+ * 全体の制限時間があるときは、OpenRouter に切り替える時間を残すため、その半分にする
+ */
+export const googleTimeout = (maxTokens, timeoutMs) =>
+  Math.min(timeoutMs / 2, maxTokens > 8192 ? 3 * MINUTE : 45 * 1000);
 
 export function getGoogleClient() {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -86,15 +102,20 @@ export function googleCost(model, usage, now = Date.now()) {
 
 /**
  * 失敗したあと、しばらく Google を呼ばずに OpenRouter を使う。
- * 残高切れやキーの問題は、すぐには直らないので長めに休む
+ * 残高切れやキーの問題は、すぐには直らないので全部を長めに休む。混雑や時間切れは、そのモデルだけ短く休む
  */
-export function pauseGoogleAfter(error, now = Date.now()) {
+export function pauseGoogleAfter(error, model, now = Date.now()) {
   const status = Number(error?.status) || 0;
-  if ([401, 402, 403].includes(status)) pausedUntil = now + 10 * MINUTE;
-  else if (status === 429) pausedUntil = now + MINUTE;
+  if ([401, 402, 403].includes(status)) pausedUntil.set(ALL, now + 10 * MINUTE);
+  else if (
+    status === 429 ||
+    status >= 500 ||
+    /time limit|timed out|connection/i.test(error?.message || "")
+  )
+    pausedUntil.set(model, now + MINUTE);
 }
 
 export function resetGoogleDirect() {
   client = null;
-  pausedUntil = 0;
+  pausedUntil.clear();
 }
