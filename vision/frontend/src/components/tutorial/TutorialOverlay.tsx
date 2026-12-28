@@ -476,12 +476,12 @@ const ActiveOverlay = ({ step }: { step: TutorialStep }) => {
     case "done":
       body = (
         <>
-          <Title>体験はこれで終わりです！</Title>
+          <Title>チュートリアルはこれで終わりです！</Title>
           {info?.sample
             ? "いま見ているのは、本物の論点です。よかったら、あなたの意見も聞かせてください。"
             : "気になる論点を選んで、あなたの意見を聞かせてください。"}
-          <span className="mt-1 block text-xs text-gray-500">
-            この案内は、メニューの「体験」からいつでも見られます。
+          <span className="mt-2 block rounded-lg bg-blue-50 px-3 py-2">
+            再度チュートリアルを受けたい場合は、右上のメニューから「チュートリアル」を選択してください。
           </span>
         </>
       );

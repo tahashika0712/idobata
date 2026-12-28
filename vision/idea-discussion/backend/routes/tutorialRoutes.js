@@ -9,7 +9,7 @@ router.get("/", async (req, res) => {
     res.json(await getTutorial());
   } catch (error) {
     console.error("[Tutorial] error:", error);
-    res.status(500).json({ message: "体験の準備ができませんでした" });
+    res.status(500).json({ message: "チュートリアルの準備ができませんでした" });
   }
 });
 

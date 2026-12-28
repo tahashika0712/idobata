@@ -16,7 +16,7 @@ export const isTutorialTheme = (themeId) =>
 const THEME = {
   title: "【練習用】理想の休日の過ごし方は？",
   description:
-    "使い方を体験するための、練習用のテーマです。ここで話した内容は、レポートや集計には入りません。",
+    "チュートリアルで使う、練習用のテーマです。ここで話した内容は、レポートや集計には入りません。",
   emoji: "🏖️",
   slug: "tutorial",
   isActive: false,

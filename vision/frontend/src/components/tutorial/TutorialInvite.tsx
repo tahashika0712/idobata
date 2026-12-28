@@ -1,6 +1,6 @@
-// [tahashika] はじめて来た人への「体験しませんか」の案内（上流には無い追加）
+// [tahashika] はじめて来た人にチュートリアルをすすめる案内（上流には無い追加）
 // トップページでは真ん中に、ほかのページを直接開いた人には、じゃまにならないように小さく出す。
-// メニューの「体験」と /tutorial（どちらも /top?tutorial=1 に移る）からは、聞かずに始める。
+// メニューの「チュートリアル」と /tutorial（どちらも /top?tutorial=1 に移る）からは、聞かずに始める。
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -77,7 +77,7 @@ export const TutorialInvite = () => {
       disabled={starting}
       className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-bold text-white hover:bg-blue-600 disabled:opacity-60"
     >
-      {starting ? "準備中…" : "体験する"}
+      {starting ? "準備中…" : onTop ? "チュートリアルを始める" : "始める"}
     </button>
   );
 
@@ -85,7 +85,7 @@ export const TutorialInvite = () => {
     return (
       <dialog
         open
-        aria-label="使い方の体験"
+        aria-label="チュートリアル"
         // 先に元の画面を見せてから、ゆっくり暗くする
         className="animate-in fade-in-0 fill-mode-both delay-700 duration-1000 fixed inset-0 z-[100] m-0 flex h-full max-h-none w-full max-w-none items-center bg-black/60 p-0"
       >
@@ -109,7 +109,7 @@ export const TutorialInvite = () => {
               <strong className="block text-lg text-gray-900">
                 いどばたへようこそ！
               </strong>
-              はじめての方は、1〜2分で使い方を体験できます。
+              はじめての方は、1〜2分のチュートリアルで使い方を試せます。
               {failure}
             </GuideCard>
           </div>
@@ -128,7 +128,7 @@ export const TutorialInvite = () => {
           className="h-8 w-8 flex-shrink-0"
         />
         <p className="min-w-0 flex-1 text-xs leading-relaxed text-gray-800">
-          はじめてですか？ 使い方を1〜2分で体験できます。
+          はじめてですか？ 1〜2分のチュートリアルで使い方を試せます。
           {failure}
         </p>
         {startButton}

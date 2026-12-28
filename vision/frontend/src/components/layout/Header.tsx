@@ -36,8 +36,8 @@ const NAV_ITEMS = [
     to: "/howto",
   },
   {
-    // [tahashika] 使い方の体験（components/tutorial/TutorialInvite.tsx が受け取って始める）
-    label: "体験",
+    // [tahashika] 使い方のチュートリアル（components/tutorial/TutorialInvite.tsx が受け取って始める）
+    label: "チュートリアル",
     icon: Sparkles,
     to: "/tutorial",
   },
@@ -100,7 +100,7 @@ const Header: React.FC = () => {
               key={label}
               to={to}
               {...(newTab && NEW_TAB)}
-              className={`flex flex-col items-center gap-1 group w-[58px] ${
+              className={`flex flex-col items-center gap-1 group min-w-[58px] whitespace-nowrap ${
                 location.pathname === to ? "text-[#27272A]" : "text-[#27272A]"
               }`}
             >
