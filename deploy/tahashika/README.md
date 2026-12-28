@@ -63,6 +63,15 @@ cloudflared tunnel route dns idobata idobata-admin.example.com
 
 公開する前に、OpenRouter の管理画面で利用上限を設定してください。チャットは誰でも送れるので、回数制限だけでは費用の上限になりません。
 
+## Gemini を Google に直接つなぐ（任意）
+
+`.env` に `GEMINI_API_KEY` を書くと、Gemini のモデルだけ OpenRouter を通さずに Google を呼びます。Google Cloud のクレジットは、直接つないだ分にだけ使えます。
+
+- Google が使えないとき（残高切れ、混雑、障害など）は、自動で OpenRouter に切り替わります。`OPENROUTER_API_KEY` は残しておいてください。切り替わったことは、管理画面「エラー確認」に A7 と出ます。
+- キーは、支払いを設定したプロジェクトのものを使います。無料枠では、会話が Google の製品改善に使われます。
+- Google の規約により、18 歳未満が使いそうなサイトでは使えません。
+- Google は金額を返さないので、費用は `vision/idea-discussion/backend/services/googleDirect.js` の料金表から計算します。料金が変わったり、モデルを増やしたりしたときは、ここを直します。
+
 ## 変更して、サイトに反映する
 
 作業用と本番用で、フォルダ（`git clone` したもの）を分けます。本番用のフォルダでは編集しません。

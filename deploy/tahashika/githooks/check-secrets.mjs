@@ -14,7 +14,7 @@ const PATTERNS = [
   ["OpenRouter の API キー", /sk-or-v1-[0-9a-f]{40,}/],
   ["Anthropic の API キー", /sk-ant-[\w-]{30,}/],
   ["OpenAI の API キー", /sk-(proj-)?[A-Za-z0-9_-]{40,}/],
-  ["Google の API キー", /AIza[\w-]{35}/],
+  ["Google の API キー", /AIza[\w-]{35}|\bAQ\.[\w-]{30,}/],
   ["GitHub のトークン", /(gh[pousr]_[A-Za-z0-9]{36,}|github_pat_\w{50,})/],
   ["AWS のキー", /AKIA[0-9A-Z]{16}/],
   ["秘密鍵", /-----BEGIN [A-Z ]*PRIVATE KEY-----/],

@@ -25,6 +25,7 @@ export function llmErrorCode(error) {
 const cleanDetail = (detail) =>
   String(detail || "")
     .replace(/sk-[\w-]{6,}/g, "sk-***")
+    .replace(/\b(AIza|AQ\.)[\w-]{6,}/g, "$1***") // Google の API キー
     .replace(/Raw response:[\s\S]*/i, "")
     .slice(0, 200);
 

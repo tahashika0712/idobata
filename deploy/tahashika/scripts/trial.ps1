@@ -63,6 +63,8 @@ TRIAL_ADMIN_PASSWORD=$((New-Secret).Substring(0, 16))
 PYTHON_SERVICE_API_KEY=$(New-Secret)
 # AI を試すときだけ書く（費用がかかる）。空なら、チャットやレポート作成は失敗する
 OPENROUTER_API_KEY=
+# Google に直接つなぐのを試すとき（Google AI Studio の API キー）
+GEMINI_API_KEY=
 "@
         [IO.File]::WriteAllText($EnvFile, $text.Replace("`r`n", "`n") + "`n")
     }

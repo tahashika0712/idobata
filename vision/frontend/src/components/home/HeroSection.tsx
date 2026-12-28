@@ -129,6 +129,10 @@ const HeroSection = ({ latestQuestions = [] }: HeroSectionProps) => {
               対話をはじめる
               <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
+            {/* [tahashika] AI の提供元の規約に合わせた対象年齢 */}
+            <p className="text-sm text-foreground">
+              18歳以上の方を対象にしたサイトです。
+            </p>
           </div>
         </div>
       </div>

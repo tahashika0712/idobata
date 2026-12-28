@@ -49,7 +49,8 @@ describe("errorSummary", () => {
       code: "A6",
       where: "x",
       user: "secret-user",
-      detail: "bad key sk-or-v1-abcdef123456 Raw response: 会話の内容",
+      detail:
+        "bad key sk-or-v1-abcdef123456 AIzaSyAbcdef123 AQ.Ab8abcdef Raw response: 会話の内容",
     });
     const out = JSON.stringify(errorSummary());
     expect(out).not.toMatch(/secret-user|abcdef|会話の内容/);

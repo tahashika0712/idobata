@@ -4,6 +4,14 @@ import OpenAI from "openai";
 import AiModelSetting from "../models/AiModelSetting.js"; // [tahashika]
 import { purposeOf, recordAiUsage } from "./aiUsage.js"; // [tahashika]
 import { llmErrorCode, recordError } from "./errorLog.js"; // [tahashika]
+import {
+  getGoogleClient,
+  googleCost,
+  isGoogleDirectModel,
+  isGooglePaused,
+  pauseGoogleAfter,
+  toGoogleOptions,
+} from "./googleDirect.js"; // [tahashika]
 
 // dotenv is loaded in server.js, no need to load it again here.
 
@@ -42,7 +50,10 @@ const ENV_VISUAL_LLM_MODEL =
   process.env.LLM_VISUAL_MODEL || "google/gemini-3.8-flash";
 // [tahashika] 紐付け（意見と論点の関係判定）用。判定だけなので安いモデルで十分（2026-12-18 に比較検証）
 const ENV_LINKING_LLM_MODEL =
-  process.env.LLM_LINKING_MODEL || "anthropic/claude-haiku-5.5";
+  process.env.LLM_LINKING_MODEL ||
+  (process.env.GEMINI_API_KEY
+    ? "google/gemini-3.5-flash-lite" // Google のクレジットで払えるもの
+    : "anthropic/claude-haiku-5.5");
 
 // [tahashika] 管理画面の「AI モデル設定」で用途ごとにモデルを切り替えられるようにする。
 // 呼び出し側は実際のモデル ID の代わりに "@用途" を渡し、呼び出しのたびに設定から解決する。
@@ -104,9 +115,9 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * 1 回の呼び出しを timeoutMs で打ち切る。SDK の timeout は応答ヘッダが届くまでしか見ないため、
  * 本文を受け取り終わるまでを自分で計る。
  */
-async function createCompletionWithin(options, timeoutMs) {
+async function createCompletionWithin(client, options, timeoutMs) {
   if (!Number.isFinite(timeoutMs)) {
-    return openai.chat.completions.create(options);
+    return client.chat.completions.create(options);
   }
   const controller = new AbortController();
   let timer;
@@ -121,11 +132,48 @@ async function createCompletionWithin(options, timeoutMs) {
   });
   try {
     return await Promise.race([
-      openai.chat.completions.create(options, { signal: controller.signal }),
+      client.chat.completions.create(options, { signal: controller.signal }),
       timeout,
     ]);
   } finally {
     clearTimeout(timer);
+  }
+}
+
+/**
+ * [tahashika] Gemini は Google に直接つなぎ、使えなければ null を返す（呼び出し側が OpenRouter を使う）。
+ * 制限時間があるときは、OpenRouter に切り替える時間を残すため、その半分までしか待たない
+ */
+async function tryGoogleDirect(options, timeoutMs) {
+  if (!isGoogleDirectModel(options.model) || isGooglePaused()) return null;
+  try {
+    const completion = await createCompletionWithin(
+      getGoogleClient(),
+      toGoogleOptions(options),
+      timeoutMs / 2
+    );
+    if (!completion.choices?.[0]?.message?.content) {
+      throw new Error("LLM returned empty content.");
+    }
+    return {
+      ...completion,
+      provider: "google-direct",
+      usage: {
+        ...completion.usage,
+        cost: googleCost(options.model, completion.usage),
+      },
+    };
+  } catch (error) {
+    pauseGoogleAfter(error);
+    console.warn(
+      `[llmService] Google direct failed, using OpenRouter (model ${options.model}): ${error?.status || ""} ${String(error?.message || error).slice(0, 160)}`
+    );
+    recordError({
+      code: "A7",
+      where: "Google への直接接続",
+      detail: `${error?.status || ""} ${error?.message || error}`.trim(),
+    });
+    return null;
   }
 }
 
@@ -139,9 +187,12 @@ async function createCompletionWithRetry(
   } = {}
 ) {
   const startedAt = Date.now();
+  const direct = await tryGoogleDirect(options, timeoutMs); // [tahashika]
+  if (direct) return direct;
   for (let attempt = 0; ; attempt++) {
     try {
       return await createCompletionWithin(
+        openai,
         options,
         timeoutMs - (Date.now() - startedAt)
       );
@@ -266,6 +317,7 @@ async function callLLM(
       purpose: purposeOf(model, opts.purpose),
       model: resolved.model,
       usage: completion.usage,
+      provider: completion.provider,
     });
     console.log("LLM Response:", JSON.stringify(completion, null, 2)); // Log full response
     const content = completion.choices[0].message?.content;
@@ -372,8 +424,15 @@ async function probeModel(model, reasoning = "") {
     options.reasoning = { effort: reasoning };
   }
   const started = Date.now();
-  const completion = await openai.chat.completions.create(options);
-  recordAiUsage({ purpose: "test", model, usage: completion.usage });
+  const completion =
+    (await tryGoogleDirect(options, Number.POSITIVE_INFINITY)) ??
+    (await openai.chat.completions.create(options));
+  recordAiUsage({
+    purpose: "test",
+    model,
+    usage: completion.usage,
+    provider: completion.provider,
+  });
   return {
     seconds: (Date.now() - started) / 1000,
     content: completion.choices[0]?.message?.content || "",

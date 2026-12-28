@@ -64,6 +64,7 @@ function setup(t) {
 
 const cases = {
   "API キー": ["a.js", `const k = "${fakeKey}";\n`],
+  "Google の新しい形の API キー": ["a.js", `k("AQ.${"Ab0_".repeat(10)}")\n`],
   "この PC の .env の値": ["a.js", 'x("himitsu-no-atai-123")\n'],
   管理者のパスワード: ["日本語 メモ.md", "naganaga-password\n"],
   管理者のメール: ["a.md", "BOSS@real.test へ\n"],

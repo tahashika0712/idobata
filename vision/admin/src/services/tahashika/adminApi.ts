@@ -35,6 +35,7 @@ export interface CatalogModel {
   inputPrice: number | null; // USD / 100 万トークン
   outputPrice: number | null;
   reasoning: boolean;
+  direct: boolean; // Google に直接つなぐ（クレジットの対象）
 }
 
 let catalogPromise: Promise<CatalogModel[]> | null = null;

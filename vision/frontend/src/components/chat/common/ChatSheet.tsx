@@ -233,6 +233,14 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
       </p>
     ) : null;
 
+  // [tahashika] 対象年齢と、書いた内容の扱い
+  const renderNotice = () => (
+    <p className="px-1 pt-2 text-xs leading-relaxed text-gray-600">
+      18歳以上の方が対象です。内容は AI
+      がまとめて公開するので、名前や連絡先は書かないでください。
+    </p>
+  );
+
   const renderDisabledState = () => (
     <div className="p-4 bg-gray-100 text-gray-500 text-center border-t">
       <p>{disabledMessage}</p>
@@ -314,6 +322,7 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
                   </div>
                 </div>
               </div>
+              {renderNotice()}
             </div>
           )}
         </div>
@@ -403,6 +412,7 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
                   </div>
                 </div>
               </div>
+              {renderNotice()}
             </div>
           )}
         </div>

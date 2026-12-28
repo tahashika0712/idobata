@@ -84,6 +84,15 @@ const CODES: CodeInfo[] = [
     link: MODELS,
   },
   {
+    code: "A7",
+    title: "Google に直接つなげない",
+    cause:
+      "Google の残高・クレジット切れ、キーの問題、混雑などで、Google への直接接続に失敗しました。自動で OpenRouter に切り替えたので、これだけなら利用者には影響しません。",
+    action:
+      "続くときは、Google AI Studio の「Billing」で残高とキーを確認してください。OpenRouter の残高が減りやすくなります。",
+    link: MODELS,
+  },
+  {
     code: "L1",
     title: "送りすぎ（1人・1分）",
     cause: "1人が、1分あたりの上限を超えて送りました。",

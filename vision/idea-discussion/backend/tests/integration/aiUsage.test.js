@@ -149,7 +149,36 @@ it("参加者のボタンの回数と費用を、それ以外の費用と分け�
   expect(body.daily[0].cost).toBeCloseTo(0.05);
   expect(body.daily[0].participantCost).toBeCloseTo(0.03);
   expect(body.account).toBeNull();
+  expect(body.google).toBeNull();
   expect(JSON.stringify(body)).not.toContain('"a"'); // 誰が押したかは残さない
+});
+
+it("Google に直接つないだ分は、料金表から計算した費用で記録する", async () => {
+  vi.stubEnv("GEMINI_API_KEY", "test-google-key");
+  try {
+    ai.create = async () => ({
+      choices: [{ message: { content: "返事" } }],
+      usage: { prompt_tokens: 1e6, completion_tokens: 0, total_tokens: 1e6 },
+    });
+    await callLLM(
+      [{ role: "user", content: "a" }],
+      false,
+      "google/gemini-3.5-flash-lite"
+    );
+    await waitFor(async () => (await AiUsage.countDocuments()) === 1);
+    const { body } = await request(app)
+      .get("/api/admin/ai-usage")
+      .set("Authorization", auth)
+      .expect(200);
+    expect(body.google).toMatchObject({
+      enabled: true,
+      paused: false,
+      count: 1,
+    });
+    expect(body.google.cost).toBeCloseTo(0.3);
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });
 
 it("応答が使えなくても費用を残し、金額が無い応答は不明として数える", async () => {

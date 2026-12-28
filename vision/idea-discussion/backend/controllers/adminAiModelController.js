@@ -1,5 +1,6 @@
 // [tahashika] 管理画面「AI モデル設定」の API（上流には無い追加）
 import AiModelSetting from "../models/AiModelSetting.js";
+import { isGoogleDirectModel } from "../services/googleDirect.js";
 import {
   ENV_ROLE_MODELS,
   REASONING_EFFORTS,
@@ -106,6 +107,7 @@ export async function getCuratedModels() {
       inputPrice: c ? c.inputPrice : null,
       outputPrice: c ? c.outputPrice : null,
       reasoning: c ? c.reasoning : true,
+      direct: isGoogleDirectModel(m.id), // Google に直接つなぐ（クレジットの対象）
     };
   });
 }

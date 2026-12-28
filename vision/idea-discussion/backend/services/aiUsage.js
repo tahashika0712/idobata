@@ -1,5 +1,6 @@
 // [tahashika] AI の費用の記録（上流には無い追加）
 // 金額は、OpenRouter が応答ごとに返す実際の請求額（usage.cost）をそのまま残す。
+// Google に直接つないだ分は金額が返らないので、料金表から計算した額（services/googleDirect.js）を残す。
 import { AsyncLocalStorage } from "node:async_hooks";
 import mongoose from "mongoose";
 import AiUsage from "../models/AiUsage.js";
@@ -33,13 +34,14 @@ export function purposeOf(model, purpose) {
 }
 
 /** 記録に失敗しても、AI の処理そのものは止めない */
-export async function recordAiUsage({ purpose, model, usage }) {
+export async function recordAiUsage({ purpose, model, usage, provider }) {
   if (mongoose.connection.readyState !== 1) return;
   try {
     const cost = usage?.cost;
     await AiUsage.create({
       purpose,
       model,
+      direct: provider === "google-direct",
       cost: Number.isFinite(cost) ? cost : null,
       runId: currentRun.getStore() ?? null,
     });

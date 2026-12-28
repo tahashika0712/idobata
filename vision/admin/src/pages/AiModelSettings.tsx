@@ -31,6 +31,7 @@ interface TestResult {
   cost?: number | null;
   outputTokens?: number | null;
   reasoningTokens?: number | null;
+  provider?: string | null;
   message?: string;
 }
 
@@ -45,7 +46,7 @@ const ROLES: {
     title: "チャットの返答",
     description:
       "参加者と AI のチャットで、AI が返事をするときに使います（テーマ編集画面のテストチャットも同じ）。参加者が待つ時間に直結するので、速さを重視するのがおすすめです。",
-    recommended: "google/gemini-3.8-flash",
+    recommended: "google/gemini-3.5-flash-lite",
   },
   {
     key: "extraction",
@@ -59,21 +60,21 @@ const ROLES: {
     title: "意見と論点の紐付け",
     description:
       "取り出した意見 1 件ごとに、各論点と関係があるかを判定します（意見数 × 論点数の回数だけ呼ばれるので、AI の費用の大半を占めます）。判定だけなので安いモデルで十分です。関連度 0.5 未満の判定は保存しません。",
-    recommended: "anthropic/claude-haiku-5.5",
+    recommended: "google/gemini-3.5-flash-lite",
   },
   {
     key: "pro",
     title: "論点・レポート・分析",
     description:
       "論点の生成、意見まとめ、ダイジェスト、政策案、意見の共通点と違いに使います。管理者がボタンを押したときにまとめて動く処理なので、質を重視するのがおすすめです。",
-    recommended: "anthropic/claude-sonnet-5.5",
+    recommended: "google/gemini-3.8-flash",
   },
   {
     key: "visual",
     title: "イラスト要約",
     description:
       "論点ごとのイラスト要約（HTML のグラフィック）を作るときに使います。",
-    recommended: "anthropic/claude-sonnet-5.5",
+    recommended: "google/gemini-3.8-flash",
   },
 ];
 
@@ -239,6 +240,11 @@ const AiModelSettings: FC = () => {
                 <span className="text-muted-foreground ml-2">
                   {formatPrice(info)}
                 </span>
+                {info.direct && (
+                  <span className="block mt-1 text-green-700">
+                    Google に直接つなぎます（Google Cloud のクレジットの対象）
+                  </span>
+                )}
               </div>
             ) : (
               <div className="text-xs mt-2 text-muted-foreground">
@@ -291,7 +297,13 @@ const AiModelSettings: FC = () => {
                 {test.ok ? (
                   <>
                     <div className="font-medium">
-                      成功：{test.seconds?.toFixed(1)} 秒
+                      成功
+                      {test.provider === "google-direct"
+                        ? "（Google に直接接続）"
+                        : info?.direct
+                          ? "（Google に直接つながらず、OpenRouter を使用）"
+                          : ""}
+                      ：{test.seconds?.toFixed(1)} 秒
                       {test.cost != null &&
                         ` / 約 ${(test.cost * 150).toFixed(2)} 円`}
                       {test.reasoningTokens != null &&

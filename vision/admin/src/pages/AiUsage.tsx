@@ -27,6 +27,12 @@ interface UsageResponse {
     limit: number | null;
     remaining: number | null;
   } | null;
+  google: {
+    enabled: boolean;
+    paused: boolean;
+    count: number;
+    cost: number;
+  } | null;
   participantRuns: number;
   purposes: PurposeRow[];
   daily: { day: string; runs: number; cost: number; participantCost: number }[];
@@ -176,14 +182,38 @@ const AiUsage: FC = () => {
             />
             {data.account?.remaining != null ? (
               <Card
-                label="AI を使える残り"
+                label="OpenRouter の残り"
                 value={yen(data.account.remaining)}
-                note={`$${data.account.remaining.toFixed(2)}。なくなるとチャットも止まります`}
+                note={`$${data.account.remaining.toFixed(2)}。${
+                  data.google?.enabled
+                    ? "Google に直接つなげないときにも使います"
+                    : "なくなるとチャットも止まります"
+                }`}
               />
             ) : (
-              <Card label="AI を使える残り" value="—" note="取得できません" />
+              <Card label="OpenRouter の残り" value="—" note="取得できません" />
             )}
           </div>
+
+          {data.google && (
+            <p
+              className={`mb-6 p-3 rounded text-sm ${
+                data.google.paused
+                  ? "bg-amber-100 text-amber-800"
+                  : "bg-green-50 text-green-900"
+              }`}
+            >
+              合計のうち Google に直接つないだ分：
+              {data.google.count.toLocaleString()} 回・{yen(data.google.cost)}
+              （$
+              {data.google.cost.toFixed(3)}
+              、料金表からの計算）。クレジットの残りは Google
+              の画面で確認してください。
+              {data.google.paused &&
+                " いまは Google に直接つなげず、OpenRouter を使っています。"}
+              {!data.google.enabled && " いまは直接接続を使っていません。"}
+            </p>
+          )}
 
           <section className="mb-6 p-4 border border-border rounded-lg bg-background">
             <h2 className="text-lg font-bold mb-2">

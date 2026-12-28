@@ -2,6 +2,10 @@
 import AiUsage from "../models/AiUsage.js";
 import ReflectionRun from "../models/ReflectionRun.js";
 import {
+  isGoogleDirectModel,
+  isGooglePaused,
+} from "../services/googleDirect.js";
+import {
   DEFAULT_LLM_BASE_URL,
   getLLMClientOptions,
 } from "../services/llmService.js";
@@ -42,6 +46,22 @@ async function getAccount() {
   }
 }
 
+/** Google への直接接続の状態と、期間中の費用。使っていなければ null */
+async function getGoogleDirect(since) {
+  const [row] = await AiUsage.aggregate([
+    { $match: { at: { $gte: since }, direct: true } },
+    { $group: { _id: null, count: { $sum: 1 }, cost: sumCost } },
+  ]);
+  const enabled = isGoogleDirectModel("google/gemini-3.8-flash");
+  if (!enabled && !row) return null;
+  return {
+    enabled,
+    paused: enabled && isGooglePaused(),
+    count: row?.count ?? 0,
+    cost: row?.cost ?? 0,
+  };
+}
+
 const sumCost = { $sum: { $ifNull: ["$cost", 0] } };
 const byDay = (field) => ({
   $dateToString: { date: field, format: "%Y-%m-%d", timezone: "+09:00" },
@@ -57,7 +77,7 @@ export const getAiUsage = async (req, res) => {
   const since = days === 0 ? new Date(0) : new Date(today - (days - 1) * DAY);
 
   try {
-    const [purposes, costDays, runDays, runs, first, accountNow] =
+    const [purposes, costDays, runDays, runs, first, accountNow, google] =
       await Promise.all([
         AiUsage.aggregate([
           { $match: { at: { $gte: since } } },
@@ -103,6 +123,7 @@ export const getAiUsage = async (req, res) => {
           .lean(),
         AiUsage.findOne().sort({ at: 1 }).select("at").lean(),
         getAccount(),
+        getGoogleDirect(since),
       ]);
 
     const runCosts = await AiUsage.aggregate([
@@ -127,6 +148,7 @@ export const getAiUsage = async (req, res) => {
       days,
       recordedSince: first?.at ?? null,
       account: accountNow,
+      google,
       participantRuns: runDays.reduce((sum, d) => sum + d.runs, 0),
       purposes: purposes.map(({ _id, ...rest }) => ({ ..._id, ...rest })),
       daily: [...dayRows.values()]

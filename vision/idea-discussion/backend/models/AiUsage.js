@@ -6,6 +6,7 @@ const aiUsageSchema = new mongoose.Schema({
   purpose: { type: String, required: true }, // 種類は services/aiUsage.js の PURPOSES
   runId: { type: mongoose.Schema.Types.ObjectId, default: null }, // 参加者のボタンから始まった分だけ（ReflectionRun）
   model: String,
+  direct: { type: Boolean, default: false }, // Google に直接つないだ分（cost は料金表からの計算）
   cost: { type: Number, default: null }, // USD。送り先が金額を返さなければ null
 });
 
