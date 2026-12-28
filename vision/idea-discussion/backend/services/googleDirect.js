@@ -67,10 +67,21 @@ export function getGoogleClient() {
   return client;
 }
 
+/** Google は system の文が複数あると最後の 1 つしか読まないので、先頭の 1 つにまとめる */
+function mergeSystem(messages) {
+  const system = messages.filter((m) => m.role === "system");
+  if (system.length < 2) return messages;
+  return [
+    { role: "system", content: system.map((m) => m.content).join("\n\n") },
+    ...messages.filter((m) => m.role !== "system"),
+  ];
+}
+
 /** OpenRouter 向けの指定を、Google の OpenAI 互換 API 向けに直す */
-export function toGoogleOptions({ model, reasoning, ...rest }) {
+export function toGoogleOptions({ model, reasoning, messages = [], ...rest }) {
   return {
     ...rest,
+    messages: mergeSystem(messages),
     model: model.slice(PREFIX.length),
     ...(reasoning?.effort && { reasoning_effort: reasoning.effort }),
   };

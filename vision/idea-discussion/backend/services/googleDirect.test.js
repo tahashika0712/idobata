@@ -169,3 +169,23 @@ describe("費用の計算", () => {
     expect(googleCost(FLASH, {})).toBeNull();
   });
 });
+
+it("Google には system の文を 1 つにまとめて送り、会話の順番は変えない", async () => {
+  await callLLM(
+    [
+      { role: "system", content: "話し方" },
+      { role: "system", content: "参考の意見" },
+      { role: "user", content: "a" },
+      { role: "assistant", content: "b" },
+      { role: "user", content: "c" },
+    ],
+    false,
+    FLASH
+  );
+  expect(google.mock.calls[0][0].messages).toEqual([
+    { role: "system", content: "話し方\n\n参考の意見" },
+    { role: "user", content: "a" },
+    { role: "assistant", content: "b" },
+    { role: "user", content: "c" },
+  ]);
+});
