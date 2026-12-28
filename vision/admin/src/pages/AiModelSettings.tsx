@@ -40,7 +40,7 @@ const ROLES: {
   title: string;
   description: string;
   recommended: string;
-  recommendedDirect: string; // Google に直接つなぐとき（クレジットで払えるもの）
+  recommendedDirect: string; // Google に直接つなぐとき（2026-12-28 に見比べて、質が落ちないものだけ Gemini）
 }[] = [
   {
     key: "chat",
@@ -48,7 +48,7 @@ const ROLES: {
     description:
       "参加者と AI のチャットで、AI が返事をするときに使います（テーマ編集画面のテストチャットも同じ）。参加者が待つ時間に直結するので、速さを重視するのがおすすめです。",
     recommended: "google/gemini-3.8-flash",
-    recommendedDirect: "google/gemini-3.5-flash-lite",
+    recommendedDirect: "anthropic/claude-haiku-5.5",
   },
   {
     key: "extraction",
@@ -72,7 +72,7 @@ const ROLES: {
     description:
       "論点の生成、意見まとめ、ダイジェスト、政策案、意見の共通点と違いに使います。管理者がボタンを押したときにまとめて動く処理なので、質を重視するのがおすすめです。",
     recommended: "anthropic/claude-sonnet-5.5",
-    recommendedDirect: "google/gemini-3.8-flash",
+    recommendedDirect: "anthropic/claude-sonnet-5.5",
   },
   {
     key: "visual",
