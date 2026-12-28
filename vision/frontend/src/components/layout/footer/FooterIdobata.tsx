@@ -57,6 +57,18 @@ const FooterIdobata = () => {
                     <ArrowUpRight className="w-4 h-4" />
                   </a>
                 </FooterButton>
+                {/* [tahashika] 改変版のソースコード（GPL-3.0） */}
+                <FooterButton asChild>
+                  <a
+                    href="https://github.com/tahashika0712/idobata"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2"
+                  >
+                    この改変版のソースコード（GitHub）
+                    <ArrowUpRight className="w-4 h-4" />
+                  </a>
+                </FooterButton>
               </div>
             </div>
           </div>
