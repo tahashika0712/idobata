@@ -120,10 +120,26 @@ export class Store {
                 COUNT(DISTINCT CASE WHEN kind = 'chat' THEN visitor END) chatters,
                 COALESCE(SUM(kind = 'chat'), 0) chats,
                 COALESCE(SUM(kind = 'chatfail'), 0) chatFails,
-                COALESCE(SUM(kind = 'like'), 0) likes
+                COALESCE(SUM(kind = 'like'), 0) likes,
+                COUNT(DISTINCT CASE WHEN kind = 'tutorial' THEN visitor END) tutorialStarters,
+                COUNT(DISTINCT CASE WHEN kind = 'tutorialchat' THEN visitor END) tutorialChatters,
+                COALESCE(SUM(kind = 'tutorialchat'), 0) tutorialChats
            FROM events WHERE ts >= ? AND ts < ?`
       )
       .get(from, to);
+  }
+
+  /** 初めて来た時刻（記録に残っている一番古いもの）がこの期間に入る人を、size ごとに数える */
+  newVisitors(from, size, count) {
+    const rows = this.db
+      .prepare(
+        `SELECT CAST((first - ?) / ? AS INTEGER) b, COUNT(*) n
+           FROM (SELECT MIN(ts) first FROM events GROUP BY visitor)
+          WHERE first >= ? AND first < ? GROUP BY b`
+      )
+      .all(from, size, from, from + size * count);
+    const by = new Map(rows.map((r) => [r.b, r.n]));
+    return Array.from({ length: count }, (_, i) => by.get(i) ?? 0);
   }
 
   series(from, size, count) {
@@ -167,14 +183,27 @@ export class Store {
       Math.floor((now + offset) / size) * size - offset - (count - 1) * size;
     const span = count * size;
     const since = Number(this.meta("since") ?? now);
+    const fresh = this.newVisitors(from, size, count);
+    const withNew = (totals, newVisitors) => ({ ...totals, newVisitors });
     return {
       from,
       size,
-      totals: this.totals(from, now + 1),
+      totals: withNew(
+        this.totals(from, now + 1),
+        fresh.reduce((a, b) => a + b, 0)
+      ),
       // 比較対象の期間をまるごと計測できているときだけ、前の期間の同じ時点までと比べる
       previous:
-        since <= from - span ? this.totals(from - span, now - span + 1) : null,
-      series: this.series(from, size, count),
+        since <= from - span
+          ? withNew(
+              this.totals(from - span, now - span + 1),
+              this.newVisitors(from - span, now - from + 1, 1)[0]
+            )
+          : null,
+      series: this.series(from, size, count).map((x, i) => ({
+        ...x,
+        newVisitors: fresh[i],
+      })),
       pages: this.db
         .prepare(
           `SELECT page, COUNT(*) views, COUNT(DISTINCT visitor) visitors FROM events

@@ -200,6 +200,11 @@ function render(s) {
       : `${dateW.format(from)} から今日まで（1日ごと）`;
   $("tiles").replaceChildren(
     tile("訪問者", `${num(t.visitors)}人`, delta(t.visitors, p.visitors)),
+    tile(
+      "初めての人",
+      `${num(t.newVisitors)}人`,
+      delta(t.newVisitors, p.newVisitors)
+    ),
     tile("ページ表示", `${num(t.views)}回`, delta(t.views, p.views)),
     tile(
       "チャットした人",
@@ -216,6 +221,13 @@ function render(s) {
         .filter(Boolean)
         .join("・")
     )
+  );
+  $("tutorial").replaceChildren(
+    ...[
+      ["始めた人", "tutorialStarters", "人"],
+      ["AI と話した人", "tutorialChatters", "人"],
+      ["送ったチャット", "tutorialChats", "件"],
+    ].map(([l, k, u]) => tile(l, `${num(t[k])}${u}`, delta(t[k], p[k])))
   );
   const label =
     range === "day"
@@ -253,8 +265,8 @@ function render(s) {
       .map((x) => [
         label(x.t),
         ...(x.t + size <= s.since
-          ? ["計測前", "計測前", "計測前"]
-          : [num(x.visitors), num(x.views), num(x.chats)]),
+          ? ["計測前", "計測前", "計測前", "計測前"]
+          : [num(x.visitors), num(x.newVisitors), num(x.views), num(x.chats)]),
       ])
   );
 

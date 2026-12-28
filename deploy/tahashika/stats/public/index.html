@@ -44,18 +44,21 @@
     </div>
     <span class="muted" id="span"></span>
   </div>
-  <div class="tiles" id="tiles"></div>
+  <div class="tiles five" id="tiles"></div>
   <div class="charts">
     <div class="card"><div class="label">訪問者</div><div class="chart" id="c-visitors"></div></div>
     <div class="card"><div class="label">ページ表示</div><div class="chart" id="c-views"></div></div>
     <div class="card"><div class="label">チャット送信</div><div class="chart" id="c-chats"></div></div>
   </div>
+  <h3>チュートリアル</h3>
+  <div class="tiles three" id="tutorial"></div>
+  <p class="muted">練習なので、上の「チャットした人」「チャット送信」には含みません。</p>
   <div class="card">
     <div class="label">よく見られているページ</div>
     <table id="pages"><thead><tr><th>ページ</th><th class="n">表示</th><th class="n">人数</th></tr></thead><tbody></tbody></table>
   </div>
   <details class="card"><summary>数字を表で見る</summary>
-    <table id="table"><thead><tr><th>日時</th><th class="n">訪問者</th><th class="n">ページ表示</th><th class="n">チャット送信</th></tr></thead><tbody></tbody></table>
+    <table id="table"><thead><tr><th>日時</th><th class="n">訪問者</th><th class="n">初めての人</th><th class="n">ページ表示</th><th class="n">チャット送信</th></tr></thead><tbody></tbody></table>
   </details>
 </section>
 
@@ -66,7 +69,7 @@
 </section>
 
 <footer class="muted">
-  <p><span id="since"></span>人数は端末（ブラウザ）ごとに数えます。ページ表示はトップ・テーマ・論点の3種類です。</p>
+  <p><span id="since"></span>人数は端末（ブラウザ）ごとに数えます。「初めての人」は、計測を始めてから初めて来た人です（それより前に来たことがある人も含みます）。ページ表示はトップ・テーマ・論点の3種類です。</p>
   <p>管理画面、このPCからの直接アクセス（localhost）、検索エンジンなどのボットは「リアルタイム」と「統計」に含みません。自分のスマホなどから公開URLを開いた分は含みます。数えたくないときは、管理画面の「サイトを確認」から開いてください（そのブラウザは24時間数えません）。</p>
 </footer>
 <div id="tip" hidden></div>

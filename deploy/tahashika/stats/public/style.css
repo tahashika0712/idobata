@@ -167,6 +167,16 @@ dd {
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
 }
+.tiles.five {
+  grid-template-columns: repeat(5, 1fr);
+}
+.tiles.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+h3 {
+  font-size: 14px;
+  margin: 20px 0 8px;
+}
 .tiles .value {
   font-size: 28px;
   font-weight: 600;
@@ -266,12 +276,21 @@ footer p {
   .charts {
     grid-template-columns: 1fr;
   }
-  .tiles {
+  .tiles,
+  .tiles.five,
+  .tiles.three {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
 @media (max-width: 480px) {
+  /* 5 列でも、日付を折り返さない */
+  #table .n {
+    width: 54px;
+  }
+  #table td:first-child {
+    white-space: nowrap;
+  }
   .n {
     width: 64px;
   }

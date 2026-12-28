@@ -35,7 +35,12 @@ test("数えるもの・数えないもの", () => {
     "chatfail"
   );
   const practice = "/api/themes/7475746f7269616c00000001";
-  assert.equal(ev({ m: "POST", u: `${practice}/chat/messages` }), null); // 練習
+  // 練習の発言は、本物のチャットと分ける。始めた合図は、成功したときだけ数える
+  const said = { m: "POST", u: `${practice}/chat/messages` };
+  assert.equal(ev(said).kind, "tutorialchat");
+  assert.equal(ev({ ...said, s: "500" }), null);
+  assert.equal(ev({ u: "/api/tutorial" }).kind, "tutorial");
+  assert.equal(ev({ u: "/api/tutorial", s: "500" }), null);
   assert.equal(ev({ u: `${practice}/detail` }).kind, "view");
   const top = { u: "/api/top-page-data" };
   assert.equal(ev({ ...top, ip: "" }), null);
@@ -83,6 +88,58 @@ test("人数の数え方と集計", () => {
   assert.equal(s.period("day", now).series.length, 24);
   s.setMeta("since", 0);
   assert.equal(s.period("month", now).previous.visitors, 0);
+});
+
+test("初めての人は、最初に来た日だけに数える", () => {
+  const s = new Store(":memory:");
+  const DAY = 86400e3;
+  const now = Date.UTC(2026, 11, 24, 3, 30);
+  s.setMeta("since", 0);
+  const visit = (userId, daysAgo) =>
+    s.add({
+      ts: now - daysAgo * DAY,
+      client: userId,
+      userId,
+      page: "",
+      kind: "visit",
+    });
+  visit("前から来ている人", 10);
+  visit("おととい初めて来た人", 2);
+  visit("おととい初めて来た人", 0);
+  visit("前から来ている人", 0);
+  visit("今日初めて来た人", 0);
+  const w = s.period("week", now);
+  assert.equal(w.totals.visitors, 3);
+  assert.equal(w.totals.newVisitors, 2);
+  assert.equal(w.previous.newVisitors, 1);
+  assert.deepEqual(
+    w.series.slice(-3).map((x) => [x.visitors, x.newVisitors]),
+    [
+      [1, 1],
+      [0, 0],
+      [3, 1],
+    ]
+  );
+  assert.equal(s.period("day", now).totals.newVisitors, 1);
+});
+
+test("チュートリアルは、本物のチャットと分けて数える", () => {
+  const s = new Store(":memory:");
+  const now = Date.UTC(2026, 11, 24, 3, 30);
+  const add = (userId, kind, ago) =>
+    s.add({ ts: now - ago, client: userId, userId, page: "", kind });
+  add("A", "tutorial", 9000);
+  add("A", "tutorial", 8000); // 同じ人がやり直した
+  add("A", "tutorialchat", 7000);
+  add("A", "tutorialchat", 6000);
+  add("B", "tutorial", 5000);
+  add("B", "chat", 4000);
+  const { totals: t } = s.period("day", now);
+  assert.deepEqual(
+    [t.tutorialStarters, t.tutorialChatters, t.tutorialChats],
+    [2, 1, 2]
+  );
+  assert.deepEqual([t.chatters, t.chats], [1, 1]);
 });
 
 test("ボットとエラーの記録", () => {
