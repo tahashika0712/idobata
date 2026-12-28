@@ -40,13 +40,15 @@ const ROLES: {
   title: string;
   description: string;
   recommended: string;
+  recommendedDirect: string; // Google に直接つなぐとき（クレジットで払えるもの）
 }[] = [
   {
     key: "chat",
     title: "チャットの返答",
     description:
       "参加者と AI のチャットで、AI が返事をするときに使います（テーマ編集画面のテストチャットも同じ）。参加者が待つ時間に直結するので、速さを重視するのがおすすめです。",
-    recommended: "google/gemini-3.5-flash-lite",
+    recommended: "google/gemini-3.8-flash",
+    recommendedDirect: "google/gemini-3.5-flash-lite",
   },
   {
     key: "extraction",
@@ -54,27 +56,31 @@ const ROLES: {
     description:
       "チャットの裏側で、会話を読んで「課題」「解決策」を文章にまとめて取り出すときに使います。参加者は待たされませんが、意見の質に直結するので、質を重視するのがおすすめです。",
     recommended: "google/gemini-3.8-flash",
+    recommendedDirect: "google/gemini-3.8-flash",
   },
   {
     key: "linking",
     title: "意見と論点の紐付け",
     description:
       "取り出した意見 1 件ごとに、各論点と関係があるかを判定します（意見数 × 論点数の回数だけ呼ばれるので、AI の費用の大半を占めます）。判定だけなので安いモデルで十分です。関連度 0.5 未満の判定は保存しません。",
-    recommended: "google/gemini-3.5-flash-lite",
+    recommended: "anthropic/claude-haiku-5.5",
+    recommendedDirect: "google/gemini-3.5-flash-lite",
   },
   {
     key: "pro",
     title: "論点・レポート・分析",
     description:
       "論点の生成、意見まとめ、ダイジェスト、政策案、意見の共通点と違いに使います。管理者がボタンを押したときにまとめて動く処理なので、質を重視するのがおすすめです。",
-    recommended: "google/gemini-3.8-flash",
+    recommended: "anthropic/claude-sonnet-5.5",
+    recommendedDirect: "google/gemini-3.8-flash",
   },
   {
     key: "visual",
     title: "イラスト要約",
     description:
       "論点ごとのイラスト要約（HTML のグラフィック）を作るときに使います。",
-    recommended: "google/gemini-3.8-flash",
+    recommended: "anthropic/claude-sonnet-5.5",
+    recommendedDirect: "google/gemini-3.8-flash",
   },
 ];
 
@@ -114,6 +120,8 @@ const AiModelSettings: FC = () => {
   }, []);
 
   const byId = useMemo(() => new Map(catalog.map((m) => [m.id, m])), [catalog]);
+
+  const direct = catalog.some((m) => m.direct);
 
   const effectiveModel = (role: Role, s: Settings) =>
     s[role].model || saved?.envDefaults[role] || "";
@@ -225,7 +233,9 @@ const AiModelSettings: FC = () => {
                   disabled={m.available === false}
                 >
                   {modelLabel(m)}
-                  {m.id === role.recommended ? " ★おすすめ" : ""}
+                  {m.id === (direct ? role.recommendedDirect : role.recommended)
+                    ? " ★おすすめ"
+                    : ""}
                   {m.available === false ? "（現在提供停止中）" : ""}
                 </option>
               ))}

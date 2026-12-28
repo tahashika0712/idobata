@@ -389,6 +389,7 @@ export class ApiClient {
       _id: string;
       title: string;
       aboutMessage: string;
+      adultsOnly?: boolean; // [tahashika]
     }>
   > {
     return this.withRetry(() =>
@@ -396,6 +397,7 @@ export class ApiClient {
         _id: string;
         title: string;
         aboutMessage: string;
+        adultsOnly?: boolean; // [tahashika]
       }>("/site-config")
     );
   }

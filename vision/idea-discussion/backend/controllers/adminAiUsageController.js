@@ -2,7 +2,7 @@
 import AiUsage from "../models/AiUsage.js";
 import ReflectionRun from "../models/ReflectionRun.js";
 import {
-  isGoogleDirectModel,
+  isGoogleDirectEnabled,
   isGooglePaused,
 } from "../services/googleDirect.js";
 import {
@@ -52,7 +52,7 @@ async function getGoogleDirect(since) {
     { $match: { at: { $gte: since }, direct: true } },
     { $group: { _id: null, count: { $sum: 1 }, cost: sumCost } },
   ]);
-  const enabled = isGoogleDirectModel("google/gemini-3.8-flash");
+  const enabled = isGoogleDirectEnabled();
   if (!enabled && !row) return null;
   return {
     enabled,

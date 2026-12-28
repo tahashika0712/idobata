@@ -1,6 +1,7 @@
 import { Bot, Loader2, Mic, Square } from "lucide-react";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
+import { useSiteConfig } from "../../../contexts/SiteConfigContext"; // [tahashika]
 import { useDraggable } from "../../../hooks/useDraggable";
 import { useSpeechRecognition } from "../../../hooks/useSpeechRecognition";
 import { isImeKeyDown } from "../../../lib/ime";
@@ -31,6 +32,7 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
   disabledMessage = "このテーマではコメントが無効化されています",
 }) => {
   const { messages, addMessage } = useChat();
+  const { siteConfig } = useSiteConfig(); // [tahashika]
   const [inputValue, setInputValue] = useState("");
   const [isSending, setIsSending] = useState(false);
   const { height } = useDraggable({
@@ -236,8 +238,8 @@ export const ChatSheet: React.FC<ChatSheetProps> = ({
   // [tahashika] 対象年齢と、書いた内容の扱い
   const renderNotice = () => (
     <p className="px-1 pt-2 text-xs leading-relaxed text-gray-600">
-      18歳以上の方が対象です。内容は AI
-      がまとめて公開するので、名前や連絡先は書かないでください。
+      {siteConfig?.adultsOnly && "18歳以上の方が対象です。"}
+      内容は AI がまとめて公開するので、名前や連絡先は書かないでください。
     </p>
   );
 

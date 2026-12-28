@@ -1,4 +1,5 @@
 import SiteConfig from "../models/SiteConfig.js";
+import { isGoogleDirectEnabled } from "../services/googleDirect.js"; // [tahashika]
 
 export const getSiteConfig = async (req, res) => {
   try {
@@ -12,7 +13,11 @@ export const getSiteConfig = async (req, res) => {
       });
     }
 
-    res.status(200).json(siteConfig);
+    res.status(200).json({
+      ...siteConfig.toObject(),
+      // [tahashika] Google の規約に合わせ、直接つなぐときだけ「18 歳以上」と表示する
+      adultsOnly: isGoogleDirectEnabled(),
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

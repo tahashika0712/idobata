@@ -5,6 +5,7 @@ interface SiteConfig {
   _id: string;
   title: string;
   aboutMessage: string;
+  adultsOnly?: boolean; // [tahashika] 「18 歳以上」と表示するか
 }
 
 interface SiteConfigContextType {

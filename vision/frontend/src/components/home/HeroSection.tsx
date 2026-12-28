@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useSiteConfig } from "../../contexts/SiteConfigContext";
 import { Button } from "../ui/button";
 import { Select } from "../ui/select";
 
@@ -17,6 +18,7 @@ interface HeroSectionProps {
 const HeroSection = ({ latestQuestions = [] }: HeroSectionProps) => {
   const [selectedQuestion, setSelectedQuestion] = useState("");
   const navigate = useNavigate();
+  const { siteConfig } = useSiteConfig(); // [tahashika]
 
   const handleStartDialogue = () => {
     if (selectedQuestion) {
@@ -130,9 +132,11 @@ const HeroSection = ({ latestQuestions = [] }: HeroSectionProps) => {
               <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
             {/* [tahashika] AI の提供元の規約に合わせた対象年齢 */}
-            <p className="text-sm text-foreground">
-              18歳以上の方を対象にしたサイトです。
-            </p>
+            {siteConfig?.adultsOnly && (
+              <p className="text-sm text-foreground">
+                18歳以上の方を対象にしたサイトです。
+              </p>
+            )}
           </div>
         </div>
       </div>

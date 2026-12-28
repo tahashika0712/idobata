@@ -93,6 +93,17 @@ describe("会話の件数と参加人数", () => {
   });
 });
 
+// [tahashika]
+it("「18 歳以上」の表示は、Google に直接つなぐときだけ出す", async () => {
+  const adultsOnly = async () =>
+    (await request(app).get("/api/site-config").expect(200)).body.adultsOnly;
+  vi.stubEnv("GEMINI_API_KEY", "");
+  expect(await adultsOnly()).toBe(false);
+  vi.stubEnv("GEMINI_API_KEY", "test-google-key");
+  expect(await adultsOnly()).toBe(true);
+  vi.unstubAllEnvs();
+});
+
 describe("テーマの作成の入力", () => {
   it("title か slug が無ければ 400 で、作られない", async () => {
     await request(app)

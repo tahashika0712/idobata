@@ -36,6 +36,10 @@ export function isGoogleDirectModel(model, env = process.env) {
   );
 }
 
+/** Google に直接つなぐ構成か */
+export const isGoogleDirectEnabled = (env = process.env) =>
+  isGoogleDirectModel(`${PREFIX}gemini-3.8-flash`, env);
+
 export const isGooglePaused = (now = Date.now()) => now < pausedUntil;
 
 export function getGoogleClient() {
