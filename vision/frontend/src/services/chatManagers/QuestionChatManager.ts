@@ -250,7 +250,7 @@ export class QuestionChatManager {
 
       const { threadId, messages, themeId } = result.value;
 
-      this.threadId = threadId;
+      this.threadId = threadId ?? undefined; // [tahashika] まだ発言が無ければ、会話も無い
       this.themeId = themeId; // themeIdを更新
       this.saveThreadIdToStorage();
 

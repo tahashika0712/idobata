@@ -60,11 +60,9 @@ const handleNewMessageByTheme = async (req, res) => {
       // If threadId is provided, find the existing thread
       console.log(`Looking for existing chat thread with ID: ${threadId}`);
       chatThread = await ChatThread.findById(threadId);
-      if (!chatThread) {
-        console.error(`Chat thread with ID ${threadId} not found.`);
-        return res.status(404).json({ error: "Chat thread not found." });
-      }
+    }
 
+    if (chatThread) {
       if (!chatThread.themeId || chatThread.themeId.toString() !== themeId) {
         console.error(`Thread ${threadId} does not belong to theme ${themeId}`);
         return res
@@ -81,16 +79,21 @@ const handleNewMessageByTheme = async (req, res) => {
       console.log(`Found existing chat thread with ID: ${threadId}`);
     } else {
       // If no threadId is provided, create a new thread
+      // [tahashika] 片付けた空の会話の ID が、開いたままのページから届いたときも、新しく作る
       console.log(
         `Creating new chat thread for userId: ${userId} in theme: ${themeId}`
       );
-      chatThread = new ChatThread({
-        userId: userId,
-        messages: [],
-        extractedProblemIds: [],
-        extractedSolutionIds: [],
-        themeId: themeId, // Add themeId to the new thread
-      });
+      // [tahashika] 会話は、最初の発言が届いたときに作る（ページを開いただけでは作らない）。
+      // 返事を待つ間に次の発言が来ても 2 つに分かれないよう、同じ人・同じ場所の会話があればそれを使う
+      const isQuestionChat =
+        context === "question" &&
+        mongoose.Types.ObjectId.isValid(questionId) &&
+        (await SharpQuestion.exists({ _id: questionId, themeId }));
+      chatThread = await ChatThread.findOneAndUpdate(
+        { userId, themeId, questionId: isQuestionChat ? questionId : null },
+        { $setOnInsert: { messages: [] } },
+        { upsert: true, returnDocument: "after" }
+      );
     }
 
     // Add user message to the thread
@@ -643,18 +646,9 @@ const getThreadByUserAndQuestion = async (req, res) => {
     const chatThread = await ChatThread.findOne(query);
 
     if (!chatThread) {
-      const newChatThread = new ChatThread({
-        themeId: themeId,
-        userId: userId,
-        questionId: questionId,
-        messages: [],
-        sessionId: `session_${Date.now()}`, // 一時的なセッションID
-      });
-
-      await newChatThread.save();
-
+      // [tahashika] ここでは作らない（handleNewMessageByTheme が最初の発言で作る）
       return res.status(200).json({
-        threadId: newChatThread._id,
+        threadId: null,
         userId: userId,
         themeId: themeId,
         questionId: questionId,
@@ -704,18 +698,9 @@ const getThreadByUserAndTheme = async (req, res) => {
     const chatThread = await ChatThread.findOne(query);
 
     if (!chatThread) {
-      const newChatThread = new ChatThread({
-        themeId: themeId,
-        userId: userId,
-        questionId: null,
-        messages: [],
-        sessionId: `session_${Date.now()}`, // 一時的なセッションID
-      });
-
-      await newChatThread.save();
-
+      // [tahashika] ここでは作らない（handleNewMessageByTheme が最初の発言で作る）
       return res.status(200).json({
-        threadId: newChatThread._id,
+        threadId: null,
         userId: userId,
         themeId: themeId,
         messages: [],

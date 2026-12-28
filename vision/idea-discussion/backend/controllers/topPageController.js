@@ -6,6 +6,7 @@ import SharpQuestion from "../models/SharpQuestion.js";
 import Solution from "../models/Solution.js";
 import Theme from "../models/Theme.js";
 import { visibleOnly } from "../models/questionVisibility.js"; // [tahashika]
+import { spokenOnly } from "../models/spokenThreads.js"; // [tahashika]
 import { getUser } from "./userController.js";
 
 /**
@@ -116,6 +117,7 @@ export const getTopPageData = async (req, res) => {
         });
 
         const commentCount = await ChatThread.countDocuments({
+          ...spokenOnly,
           themeId: theme._id,
         });
 
@@ -152,6 +154,7 @@ export const getTopPageData = async (req, res) => {
 
         // Get unique participant count from chat threads
         const uniqueParticipantCount = await ChatThread.distinct("userId", {
+          ...spokenOnly,
           themeId: question.themeId,
         }).then((userIds) => userIds.filter((userId) => userId).length);
 

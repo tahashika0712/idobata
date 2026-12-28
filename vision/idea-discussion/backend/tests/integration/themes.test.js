@@ -16,6 +16,8 @@ vi.mock("../../services/socketService.js", () => ({
   emitExtractionUpdate: vi.fn(),
 }));
 
+import ChatThread from "../../models/ChatThread.js";
+import SharpQuestion from "../../models/SharpQuestion.js";
 import Theme from "../../models/Theme.js";
 import {
   DB_STARTUP_TIMEOUT,
@@ -64,6 +66,30 @@ describe("テーマの一覧", () => {
     const second = await createTheme(app, auth, { title: "後" });
     const res = await request(app).get("/api/themes").expect(200);
     expect(res.body.map((t) => t._id)).toEqual([second, first]);
+  });
+});
+
+// [tahashika]
+describe("会話の件数と参加人数", () => {
+  it("前に作られた空の会話は数えない", async () => {
+    const themeId = await createTheme(app, auth);
+    await SharpQuestion.create({ questionText: "論点", themeId });
+    await ChatThread.create({ themeId, userId: "only-opened", messages: [] });
+    await ChatThread.create({
+      themeId,
+      userId: "spoke",
+      messages: [
+        { role: "user", content: "意見です" },
+        { role: "assistant", content: "返事です" },
+      ],
+    });
+    expect(await ChatThread.countDocuments({ themeId })).toBe(2);
+
+    const list = await request(app).get("/api/themes").expect(200);
+    expect(list.body[0].commentCount).toBe(1);
+    const top = await request(app).get("/api/top-page-data").expect(200);
+    expect(top.body.latestThemes[0].commentCount).toBe(1);
+    expect(top.body.latestQuestions[0].uniqueParticipantCount).toBe(1);
   });
 });
 

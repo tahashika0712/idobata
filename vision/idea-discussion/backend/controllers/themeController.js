@@ -7,6 +7,7 @@ import SharpQuestion from "../models/SharpQuestion.js";
 import Solution from "../models/Solution.js";
 import Theme from "../models/Theme.js";
 import { visibleOnly } from "../models/questionVisibility.js"; // [tahashika]
+import { spokenOnly } from "../models/spokenThreads.js"; // [tahashika]
 import { readEmoji } from "../services/opinionEmoji.js"; // [tahashika]
 
 export const getAllThemes = async (req, res) => {
@@ -27,6 +28,7 @@ export const getAllThemes = async (req, res) => {
 
       // コメント数をカウント（ChatThreadのドキュメント数をカウント）
       const commentCount = await ChatThread.countDocuments({
+        ...spokenOnly,
         themeId: theme._id,
       });
 

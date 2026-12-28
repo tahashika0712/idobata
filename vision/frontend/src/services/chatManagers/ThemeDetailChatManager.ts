@@ -271,7 +271,7 @@ export class ThemeDetailChatManager {
 
     const { threadId, messages } = result.value;
 
-    this.threadId = threadId;
+    this.threadId = threadId ?? undefined; // [tahashika] まだ発言が無ければ、会話も無い
     this.saveThreadIdToStorage();
 
     if (!messages || messages.length === 0) {
