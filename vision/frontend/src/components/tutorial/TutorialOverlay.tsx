@@ -18,6 +18,7 @@ import {
   placeBubble,
 } from "../../lib/tahashika/tutorial";
 import { useTutorial } from "./TutorialContext";
+import { INTRO_PAGES, IntroDots, TutorialIntro } from "./TutorialIntro";
 
 const HELLO = "こんにちは";
 const EXAMPLE = "休みの日は、つい家事や用事で終わってしまいます";
@@ -244,12 +245,14 @@ export const GuideCard = ({
   progress,
   onSkip,
   small = false,
+  wide = false,
 }: {
   children: ReactNode;
   actions?: ReactNode;
-  progress?: number | null;
+  progress?: ReactNode;
   onSkip?: () => void;
   small?: boolean; // 文字を打っている間の、1 行だけの形
+  wide?: boolean; // ロゴを付けず、幅いっぱいに見せる形（絵や図のある説明）
 }) => (
   // aria-live を付けた要素は、チャット（モーダル）が開いている間も読み上げの対象に残る。ボタンも含めるため、一番外に付ける
   <div
@@ -260,11 +263,13 @@ export const GuideCard = ({
     aria-live="polite"
   >
     <div className={small ? "flex flex-1 items-center gap-2" : "flex gap-3"}>
-      <img
-        src="/images/idobata-logo.svg"
-        alt=""
-        className={`flex-shrink-0 ${small ? "h-6 w-6" : "h-10 w-10"}`}
-      />
+      {!wide && (
+        <img
+          src="/images/idobata-logo.svg"
+          alt=""
+          className={`flex-shrink-0 ${small ? "h-6 w-6" : "h-10 w-10"}`}
+        />
+      )}
       <div className="min-w-0 flex-1 text-sm leading-relaxed text-gray-800">
         {children}
       </div>
@@ -276,11 +281,7 @@ export const GuideCard = ({
           : "mt-2 flex flex-wrap items-center justify-end gap-2"
       }
     >
-      {progress && !small && (
-        <span className="mr-auto text-xs text-gray-500">
-          {progress} / {STEP_COUNT}
-        </span>
-      )}
+      {!small && progress}
       {onSkip && !small && (
         <button
           type="button"
@@ -308,7 +309,11 @@ const ActiveOverlay = ({ step }: { step: TutorialStep }) => {
     startDark,
     bubbleRef
   );
-  useScrollLock(!paused, () => findTarget(step));
+  const [page, setPage] = useState(0); // 最初の説明の、何枚目か
+  // 画面が低いときは、説明のカードの中をスクロールして読む
+  useScrollLock(!paused, () =>
+    step === "intro" ? bubbleRef.current : findTarget(step)
+  );
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [stuck, setStuck] = useState(false);
 
@@ -363,16 +368,31 @@ const ActiveOverlay = ({ step }: { step: TutorialStep }) => {
   let actions: ReactNode = stuck && nextButton("先へ進む");
   switch (step) {
     case "intro":
-      body = (
+      body = <TutorialIntro page={page} />;
+      actions = (
         <>
-          <Title>いどばたは、AI と話して意見を届ける場所です</Title>
-          <p className="mt-1">
-            思ったことを話すと、AI
-            が意見として整理します。集まったみんなの意見は、レポートやイラストにまとまります。
-          </p>
+          {page > 0 && (
+            <button
+              type="button"
+              className={SECONDARY}
+              onClick={() => setPage(page - 1)}
+            >
+              戻る
+            </button>
+          )}
+          {page < INTRO_PAGES - 1 ? (
+            <button
+              type="button"
+              className={PRIMARY}
+              onClick={() => setPage(page + 1)}
+            >
+              次へ
+            </button>
+          ) : (
+            nextButton("触ってみる")
+          )}
         </>
       );
-      actions = nextButton("さっそく触ってみる");
       break;
     case "theme":
       body = (
@@ -563,7 +583,11 @@ const ActiveOverlay = ({ step }: { step: TutorialStep }) => {
       </div>
       <div
         ref={bubbleRef}
-        className={`fixed w-[calc(100vw-24px)] max-w-[380px] ${
+        className={`fixed w-[calc(100vw-24px)] ${
+          step === "intro"
+            ? "max-h-[calc(100dvh-24px)] max-w-[460px] overflow-y-auto rounded-2xl"
+            : "max-w-[380px]"
+        } ${
           dimmed
             ? "pointer-events-auto opacity-100 transition-opacity delay-500 duration-500"
             : "opacity-0"
@@ -575,7 +599,18 @@ const ActiveOverlay = ({ step }: { step: TutorialStep }) => {
         }}
       >
         <GuideCard
-          progress={STEP_NUMBERS[step]}
+          progress={
+            step === "intro" ? (
+              <IntroDots page={page} />
+            ) : (
+              STEP_NUMBERS[step] && (
+                <span className="mr-auto text-xs text-gray-500">
+                  {STEP_NUMBERS[step]} / {STEP_COUNT}
+                </span>
+              )
+            )
+          }
+          wide={step === "intro"}
           onSkip={step === "done" ? undefined : () => finish()}
           actions={actions}
           small={small}

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useScrollLock } from "../../hooks/useScrollLock";
 import {
-  hasSeenTutorial,
+  getTutorialSeen,
   markTutorialSeen,
 } from "../../lib/tahashika/tutorial";
 import { useTutorial } from "./TutorialContext";
@@ -17,7 +17,9 @@ export const TutorialInvite = () => {
   const { pathname } = useLocation();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const [seen, setSeen] = useState(hasSeenTutorial);
+  const [seenState, setSeenState] = useState(getTutorialSeen);
+  const seen = seenState === "latest";
+  const renewed = seenState === "old"; // 前の内容のときに見た人
   const [starting, setStarting] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -27,11 +29,11 @@ export const TutorialInvite = () => {
     const ok = await start(pathname === "/top" && !seen);
     setStarting(false);
     setFailed(!ok);
-    if (ok) setSeen(true);
+    if (ok) setSeenState("latest");
   };
   const dismiss = () => {
     markTutorialSeen();
-    setSeen(true);
+    setSeenState("latest");
     setFailed(false);
   };
 
@@ -107,9 +109,19 @@ export const TutorialInvite = () => {
               }
             >
               <strong className="block text-lg text-gray-900">
-                いどばたへようこそ！
+                {renewed ? (
+                  <>
+                    チュートリアルが
+                    <br />
+                    より親切になりました！
+                  </>
+                ) : (
+                  "いどばたへようこそ！"
+                )}
               </strong>
-              はじめての方は、1〜2分のチュートリアルで使い方を試せます。
+              {renewed
+                ? "いどばたが何のためのもので、どんな作りなのかを、絵と図で紹介します。3分ほどで終わります。"
+                : "はじめての方は、3分ほどのチュートリアルで、いどばたの紹介を読んで、使い方を試せます。"}
               {failure}
             </GuideCard>
           </div>
@@ -128,7 +140,9 @@ export const TutorialInvite = () => {
           className="h-8 w-8 flex-shrink-0"
         />
         <p className="min-w-0 flex-1 text-xs leading-relaxed text-gray-800">
-          はじめてですか？ 1〜2分のチュートリアルで使い方を試せます。
+          {renewed
+            ? "チュートリアルがより親切になりました！ 絵と図で、3分ほどで分かります。"
+            : "はじめてですか？ 3分ほどのチュートリアルで使い方を試せます。"}
           {failure}
         </p>
         {startButton}

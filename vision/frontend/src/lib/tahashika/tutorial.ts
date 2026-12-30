@@ -19,18 +19,18 @@ export type TutorialStep =
 
 /** 画面に出す段階の番号 */
 export const STEP_NUMBERS: Record<TutorialStep, number | null> = {
-  intro: 1,
-  theme: 2,
-  question: 2,
-  open: 3,
-  hello: 3,
-  talk: 3,
-  reflect: 4,
-  explain: 4,
-  illustration: 5,
+  intro: null, // 説明は、ページの数を点で示す
+  theme: 1,
+  question: 1,
+  open: 2,
+  hello: 2,
+  talk: 2,
+  reflect: 3,
+  explain: 3,
+  illustration: 4,
   done: null,
 };
-export const STEP_COUNT = 5;
+export const STEP_COUNT = 4;
 
 /** 「次へ」を出すまでに、AI の返事をもらう回数 */
 export const ENOUGH_REPLIES = 2;
@@ -122,19 +122,26 @@ export function placeBubble(
 }
 
 const SEEN_KEY = "idobataTutorialSeen";
+/** 内容を大きく変えて、前に見た人にももう一度すすめたいときは、この数字を上げる */
+const VERSION = "2";
 
-/** 一度でも案内を見たか。保存できないブラウザでは、毎回出さないように「見た」とする */
-export function hasSeenTutorial(): boolean {
+/** 案内を見たか。old = 前の内容のときに見た */
+export type TutorialSeen = "never" | "old" | "latest";
+
+/** 保存できないブラウザでは、毎回出さないように「見た」とする */
+export function getTutorialSeen(): TutorialSeen {
   try {
-    return localStorage.getItem(SEEN_KEY) !== null;
+    const seen = localStorage.getItem(SEEN_KEY);
+    if (seen === null) return "never";
+    return seen === VERSION ? "latest" : "old";
   } catch {
-    return true;
+    return "latest";
   }
 }
 
 export function markTutorialSeen(): void {
   try {
-    localStorage.setItem(SEEN_KEY, "1");
+    localStorage.setItem(SEEN_KEY, VERSION);
   } catch {
     // 保存できなくても、画面はそのまま使える
   }

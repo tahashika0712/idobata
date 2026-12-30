@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { type TutorialInfo, placeBubble, stepAfterMove } from "./tutorial";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  type TutorialInfo,
+  getTutorialSeen,
+  placeBubble,
+  stepAfterMove,
+} from "./tutorial";
 
 const info: TutorialInfo = {
   theme: { _id: "T", title: "練習" },
@@ -78,5 +83,29 @@ describe("placeBubble", () => {
     const { top } = placeBubble(sheet, bubble, view, true);
     expect(top).toBeGreaterThanOrEqual(view.top);
     expect(top + bubble.height).toBeLessThan(input.top);
+  });
+});
+
+describe("getTutorialSeen", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const store = (value: string | null) =>
+    vi.stubGlobal("localStorage", { getItem: () => value });
+
+  it("はじめての人、前の内容で見た人、今の内容で見た人を分ける", () => {
+    store(null);
+    expect(getTutorialSeen()).toBe("never");
+    store("1");
+    expect(getTutorialSeen()).toBe("old");
+    store("2");
+    expect(getTutorialSeen()).toBe("latest");
+  });
+
+  it("保存できないブラウザには、案内を出さない", () => {
+    vi.stubGlobal("localStorage", {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+    });
+    expect(getTutorialSeen()).toBe("latest");
   });
 });
